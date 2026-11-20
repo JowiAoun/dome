@@ -1165,6 +1165,17 @@ for it, and its keybind triggers are keyboard-only
 (`keybind = mouse_middle=...` → `error.InvalidFormat`), so there is nothing to
 set and nothing to bind. Middle-click paste stays in Ghostty.
 
+### Camera
+
+`system/81-camera.sh` installs GNOME Snapshot, which shows up as **Camera**.
+Ubuntu 24.04's desktop comes with no camera app. Snapshot takes photos and
+videos, and it is Ubuntu's own build (`gnome-snapshot`), so it matches the
+desktop's GNOME 46. It needs no switch and skips by itself where there is no
+GNOME desktop.
+
+A laptop with a Windows Hello camera lists it as a second camera, with a dark
+grey picture. Switch cameras in the app to get the normal one.
+
 ### HyperFrames Studio
 
 `system/74-hyperframes.sh` installs
