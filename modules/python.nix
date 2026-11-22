@@ -2,11 +2,16 @@
 
 let
   cfg = config.modules.python;
+  pythonPkg = pkgs.python313;
 in
 {
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
-      (python3.withPackages (ps: with ps; [
+      # Held at 3.13 while nixpkgs' python3 is 3.14 (2026-11-21 pin). The venvs
+      # in ~/p link to this interpreter and keep their packages under
+      # lib/python3.13, so a 3.14 here breaks each of them until it is rebuilt
+      # (four of them on 2026-11-22). Move this and pythonPkg below together.
+      (pythonPkg.withPackages (ps: with ps; [
         pip
         virtualenv
         setuptools
@@ -39,14 +44,14 @@ in
 
     home.sessionVariables = {
       # Derive the interpreter dir from the package so it never drifts (was a
-      # hardcoded python3.11, but pkgs.python3 is 3.13 — the old path was dead).
+      # hardcoded python3.11 while the interpreter was 3.13, a dead path).
       # Append the existing value only when there IS one: a bare ":$PYTHONPATH"
       # leaves a trailing colon when it is unset (the normal case at login), and
       # CPython reads an empty PYTHONPATH entry as the CURRENT DIRECTORY — so a
       # stray requests.py in whatever directory you happen to be in would shadow
       # the real module for every python process. Same idiom home.nix uses for
       # LD_LIBRARY_PATH/PKG_CONFIG_PATH.
-      PYTHONPATH = "$HOME/.local/${pkgs.python3.sitePackages}\${PYTHONPATH:+:$PYTHONPATH}";
+      PYTHONPATH = "$HOME/.local/${pythonPkg.sitePackages}\${PYTHONPATH:+:$PYTHONPATH}";
       PYENV_ROOT = "$HOME/.pyenv";
     };
 

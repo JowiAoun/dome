@@ -10,7 +10,11 @@ in
       maven
       gradle
       spring-boot-cli
-      visualvm
+      # Both this and spring-boot-cli put a LICENSE.txt at the top of their
+      # package (visualvm 2.2.1, spring-boot-cli 4.1.1, measured 2026-11-22),
+      # and the profile refuses two files at one path. lowPrio lets
+      # spring-boot-cli's copy win; nothing reads either one.
+      (lib.lowPrio visualvm)
     ];
 
     home.sessionVariables = {

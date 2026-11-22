@@ -758,6 +758,9 @@ in
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
+    # home-manager's default became false for stateVersion 26.05. Keep
+    # XDG_DOCUMENTS_DIR and the rest in the session, as before.
+    setSessionVariables = true;
   };
   home.activation.projectsDir =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''run mkdir -p "$HOME/p"'';

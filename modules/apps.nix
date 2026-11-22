@@ -279,9 +279,24 @@ let
       # in this flake's pin, so the two share a libobs by construction: on
       # 32.0.1 the built .so resolves libobs.so.30 to the same store path the
       # unwrapped obs-studio ships.
+      #
+      # nixpkgs still ships v1.5.2, which no longer compiles with the GCC in
+      # the 2026-11-21 pin: `char *pos = strrchr(file_name, ...)` on a const
+      # string fails with -Werror=discarded-qualifiers (measured 2026-11-22).
+      # Upstream fixed that line in 19e45e53, released in v1.6.0, so the patch
+      # is applied only below 1.6 and drops out once nixpkgs catches up.
       name = "obs-studio";
       package = pkgs.wrapOBS {
-        plugins = with pkgs.obs-studio-plugins; [ obs-stroke-glow-shadow ];
+        plugins = [
+          (pkgs.obs-studio-plugins.obs-stroke-glow-shadow.overrideAttrs (old: {
+            patches = (old.patches or [ ])
+              ++ lib.optional (lib.versionOlder (lib.removePrefix "v" old.version) "1.6.0")
+                (pkgs.fetchpatch {
+                  url = "https://github.com/FiniteSingularity/obs-stroke-glow-shadow/commit/19e45e535efc85a69f764158aefc7ac7da88ba4d.patch";
+                  hash = "sha256-b5z0Y+q+d48lirVQQgPVQdIh0DBAk7Oi2TGaCvIPMtg=";
+                });
+          }))
+        ];
       };
       ids = [ "com.obsproject.Studio.desktop" ];
       pin = false;
