@@ -148,11 +148,13 @@ let
 
     # Read it back out of dconf. A GSettings write can land in a backend nobody
     # reads and still exit 0 — see the clean_env note above — so "it returned
-    # success" is not evidence anything changed.
+    # success" is not evidence anything changed. The schema's dconf path is
+    # /org/gnome/desktop/applications/terminal/, without "default-" (read from
+    # Ubuntu's org.gnome.desktop.default-applications.gschema.xml, 2026-11-22).
     if [ -x /usr/bin/dconf ] &&
-       [ "$(clean_env /usr/bin/dconf read /org/gnome/desktop/default-applications/terminal/exec 2>/dev/null | sed -e "s/^'//" -e "s/'\$//")" != "$want" ]; then
+       [ "$(clean_env /usr/bin/dconf read /org/gnome/desktop/applications/terminal/exec 2>/dev/null | sed -e "s/^'//" -e "s/'\$//")" != "$want" ]; then
       warn "wrote the default terminal but dconf does not have it — the write went to another backend"
-      warn "  check: dconf read /org/gnome/desktop/default-applications/terminal/exec"
+      warn "  check: dconf read /org/gnome/desktop/applications/terminal/exec"
       exit 0
     fi
 
