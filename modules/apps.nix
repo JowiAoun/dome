@@ -994,8 +994,8 @@ let
     # Run the distro's glib tools with a CLEAN library path.
     #
     # Both halves matter. Prefer /usr/bin: its gsettings knows Ubuntu's
-    # compiled schemas. And drop LD_LIBRARY_PATH, because home.nix exports
-    # Nix's glib on it (pip packages with binary deps need it) — so a system
+    # compiled schemas. And drop LD_LIBRARY_PATH, because a shell can carry
+    # Nix's glib on it (home.nix exported it until 2026-11-22). Then a system
     # binary loads Nix's libgio, which ships no gio/modules, which means no
     # libdconfsettings.so, which means GSettings silently falls back to the
     # keyfile backend in ~/.config/glib-2.0/settings/keyfile. GNOME Shell reads

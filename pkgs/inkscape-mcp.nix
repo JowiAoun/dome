@@ -71,7 +71,7 @@ python3Packages.buildPythonApplication rec {
 
   # Run this Inkscape rather than whichever one is first on PATH. Clear
   # LD_LIBRARY_PATH for the same reason the Inkscape wrapper in flake.nix does:
-  # the zsh setup in home.nix fills it with older libraries.
+  # one inherited from an older shell can hold another pin's libraries.
   makeWrapperArgs = [
     "--set-default" "INKSCAPE_BIN" "${inkscape}/bin/inkscape"
     "--unset" "LD_LIBRARY_PATH"

@@ -136,8 +136,8 @@ let
 
   python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
 
-  # Nix's Python with Nix's GLib and nothing else. The interactive shell's
-  # LD_LIBRARY_PATH carries a second glib (see CLAUDE.md), and mixing the two
+  # Nix's Python with Nix's GLib and nothing else. An inherited
+  # LD_LIBRARY_PATH can carry a second glib (see CLAUDE.md), and mixing the two
   # is how GSettings goes blind. fuse3 is kept off this PATH on purpose: its
   # fusermount3 is not setuid, and Ubuntu's in /usr/bin is the one that works.
   vault = pkgs.writeShellScriptBin "vault" ''

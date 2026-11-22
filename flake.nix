@@ -50,9 +50,9 @@
     };
     inkscapePkgs = import nixpkgs-inkscape { inherit system; };
     inkscapeOverlay = final: prev: {
-      # The zsh setup in home.nix puts the main pin's libstdc++ on
-      # LD_LIBRARY_PATH for pip packages, and this newer Inkscape will not start
-      # with it. Nix binaries find their own libraries, so the wrapper clears it.
+      # An LD_LIBRARY_PATH holding another pin's libstdc++ (zsh exported one
+      # for pip packages until 2026-11-22) stops this newer Inkscape from
+      # starting. Nix binaries find their own libraries, so the wrapper clears it.
       inkscape = prev.symlinkJoin {
         name = "inkscape-${inkscapePkgs.inkscape.version}";
         paths = [ inkscapePkgs.inkscape ];

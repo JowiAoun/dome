@@ -98,14 +98,22 @@ dconf read    /org/gnome/mutter/check-alive-timeout       # uint32 30000
 gsettings get org.gnome.mutter check-alive-timeout        # uint32 5000   WRONG
 ```
 
-`LD_LIBRARY_PATH` is why. These shells fill it with Nix store paths including
-`glib-2.86.1/lib`, so even `/usr/bin/gsettings` loads **Nix's** libgio instead
+`LD_LIBRARY_PATH` is why. Until 2026-11-22 the zsh and bash setup exported Nix
+store paths on it, including `glib-2.86.1/lib`. Now only the Nix Python gets
+them (`wheelLibs` in `modules/python.nix`), and nothing it starts inherits them,
+but a session started before that, or from a shell that still has the old
+value, carries them. Then even `/usr/bin/gsettings` loads **Nix's** libgio instead
 of Ubuntu's (2.80.0-6ubuntu3.9), and Nix's libgio searches its own store path
 for GIO modules. It therefore never finds
 `/usr/lib/x86_64-linux-gnu/gio/modules/libdconfsettings.so`, and with no dconf
 module GSettings falls back to its in-memory backend: every read is the schema
 default, exit code 0, no warning. `GSETTINGS_BACKEND=dconf` does not help,
 because naming a backend does not make its module findable.
+
+On the 2026-11-21 pin it is worse than a wrong value: Nix's glib 2.90.0 needs
+`GLIBC_2.43` and Ubuntu 24.04 has 2.39, so `gsettings`, `dconf`, `gio`,
+`flatpak` and `/usr/bin/python3` with `gi` fail to start under that path
+(measured 2026-11-22).
 
 Two invocations do work. Prefer the first, which keeps Ubuntu's glib with
 Ubuntu's module rather than loading a 2.80 module into 2.86:

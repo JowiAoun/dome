@@ -380,29 +380,8 @@ in
       g = "gemini --model gemini-3-flash";
     };
     initExtra = ''
-      # LD_LIBRARY_PATH for pip packages with binary dependencies (numpy, opencv, pytorch, etc.)
-      export LD_LIBRARY_PATH="${lib.makeLibraryPath [
-        pkgs.stdenv.cc.cc.lib  # libstdc++
-        pkgs.zlib              # compression
-        pkgs.libGL             # OpenGL
-        pkgs.glib              # libgthread, GLib
-        pkgs.cairo             # cairo graphics (manim)
-        pkgs.pango             # text rendering (manim)
-        xlibs.libX11           # X11
-        xlibs.libXext          # X11 extensions
-        xlibs.libXrender       # X11 rendering
-        xlibs.libXi            # X11 input
-        xlibs.libSM            # X11 session management
-        xlibs.libICE           # X11 ICE
-        pkgs.fontconfig        # font configuration
-        pkgs.freetype          # font rendering
-        pkgs.libxkbcommon      # keyboard
-        pkgs.dbus              # D-Bus
-        pkgs.nss               # network security
-        pkgs.nspr              # Netscape runtime
-        pkgs.expat             # XML parsing
-        pkgs.alsa-lib          # audio
-      ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      # The libraries pip wheels need are on LD_LIBRARY_PATH only inside the
+      # Nix Python (wheelLibs in modules/python.nix), not here for every program.
 
       # PKG_CONFIG_PATH for pip packages that need to find system libraries
       export PKG_CONFIG_PATH="${pkgs.cairo.dev}/lib/pkgconfig:${pkgs.pango.dev}/lib/pkgconfig:${pkgs.glib.dev}/lib/pkgconfig:${pkgs.harfbuzz.dev}/lib/pkgconfig:${pkgs.freetype.dev}/lib/pkgconfig:${pkgs.fribidi.dev}/lib/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
@@ -491,29 +470,8 @@ in
     };
 
     initContent = ''
-      # LD_LIBRARY_PATH for pip packages with binary dependencies (numpy, opencv, pytorch, etc.)
-      export LD_LIBRARY_PATH="${lib.makeLibraryPath [
-        pkgs.stdenv.cc.cc.lib  # libstdc++
-        pkgs.zlib              # compression
-        pkgs.libGL             # OpenGL
-        pkgs.glib              # libgthread, GLib
-        pkgs.cairo             # cairo graphics (manim)
-        pkgs.pango             # text rendering (manim)
-        xlibs.libX11           # X11
-        xlibs.libXext          # X11 extensions
-        xlibs.libXrender       # X11 rendering
-        xlibs.libXi            # X11 input
-        xlibs.libSM            # X11 session management
-        xlibs.libICE           # X11 ICE
-        pkgs.fontconfig        # font configuration
-        pkgs.freetype          # font rendering
-        pkgs.libxkbcommon      # keyboard
-        pkgs.dbus              # D-Bus
-        pkgs.nss               # network security
-        pkgs.nspr              # Netscape runtime
-        pkgs.expat             # XML parsing
-        pkgs.alsa-lib          # audio
-      ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      # The libraries pip wheels need are on LD_LIBRARY_PATH only inside the
+      # Nix Python (wheelLibs in modules/python.nix), not here for every program.
 
       # PKG_CONFIG_PATH for pip packages that need to find system libraries
       export PKG_CONFIG_PATH="${pkgs.cairo.dev}/lib/pkgconfig:${pkgs.pango.dev}/lib/pkgconfig:${pkgs.glib.dev}/lib/pkgconfig:${pkgs.harfbuzz.dev}/lib/pkgconfig:${pkgs.freetype.dev}/lib/pkgconfig:${pkgs.fribidi.dev}/lib/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
