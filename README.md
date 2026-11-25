@@ -547,6 +547,17 @@ systemd-analyze blame | head        # after a reboot
 `docker.service` was a further 914ms and is already gone — see
 [Docker](#docker), which is now socket-activated.
 
+**`/tmp` is not emptied at boot.** Ubuntu deletes everything in `/tmp` before
+the login screen, one file at a time, and here `/tmp` is on the disk. After a
+few days of agents cloning repos into it, that took 1 to 12 minutes. On
+2026-11-24 it took 28, with the drive's 30 s stalls on top
+([linux-on-zenbook-duo, Storage](https://github.com/JowiAoun/linux-on-zenbook-duo/blob/main/docs/HARDWARE.md#storage)).
+`system/36-tmp-cleanup.sh` writes `/etc/tmpfiles.d/tmp.conf` with
+`d /tmp 1777 root root 3d`: nothing is deleted at boot, and the daily
+`systemd-tmpfiles-clean.timer` removes what nobody has used for 3 days.
+*Guard:* a `/tmp` in RAM, or a `tmp.conf` you wrote yourself, is left alone.
+Undo: `sudo rm /etc/tmpfiles.d/tmp.conf`.
+
 **Still on the table, deliberately not done:** the initramfs is 89 MB because
 Ubuntu ships `MODULES=most`. `MODULES=dep` typically takes it to 20–30 MB and is
 worth another 3–5s across the loader and kernel phases. It is not automated here
