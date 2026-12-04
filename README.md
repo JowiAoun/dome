@@ -1176,6 +1176,14 @@ for it, and its keybind triggers are keyboard-only
 (`keybind = mouse_middle=...` → `error.InvalidFormat`), so there is nothing to
 set and nothing to bind. Middle-click paste stays in Ghostty.
 
+### Rice
+
+`modules/rice/` is where this repo's own look goes: colours, fonts, icons,
+wallpaper and the shell's styling. Nothing is picked yet. It sits behind
+`modules.rice.enable`, which `hosts/zenbook-duo` turns on. Its
+[README](modules/rice/README.md) has the rules (GNOME stays, extensions must
+support GNOME 46, nothing that drains the battery) and where to look for ideas.
+
 ### Camera
 
 `system/81-camera.sh` installs GNOME Snapshot, which shows up as **Camera**.
@@ -1810,6 +1818,7 @@ dome/
 │   ├── java.nix           # Java development
 │   ├── ai.nix             # AI tools (Claude Code, Codex, skills CLI, keybindings)
 │   ├── terminal.nix       # Ghostty + default-terminal wiring (not under apps)
+│   ├── rice/              # The desktop's own look, and its rules (README.md)
 │   ├── gaming.nix         # GameMode-wrapped game launchers (see system/86-)
 │   ├── tinyproxy.nix      # Local HTTP/HTTPS proxy as a user service
 │   ├── obs.nix            # OBS recording hotkeys that work unfocused

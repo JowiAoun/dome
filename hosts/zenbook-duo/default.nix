@@ -18,6 +18,9 @@
   # plus a separate top bar. Applies at the next login, not on switch.
   modules.desktopShell.enable = true;
 
+  # This repo's own look. modules/rice/README.md has the rules.
+  modules.rice.enable = true;
+
   zenduo = {
     enable = true;
     # Run the daemons from the live checkout rather than the flake's package,

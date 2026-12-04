@@ -13,6 +13,7 @@
     ./vault.nix
     ./terminal.nix
     ./desktop-shell.nix
+    ./rice
     ./gaming.nix
     ./tinyproxy.nix
     ./vinegar.nix

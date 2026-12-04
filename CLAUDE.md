@@ -265,6 +265,20 @@ same hand-made Games folder four times.
 unpins and reorders in GNOME, and `pin = true` on an app means "pinned on a new
 machine", not "kept pinned".
 
+## Ricing lives in `modules/rice/`
+
+Read `modules/rice/README.md` before changing how the desktop looks. The
+three rules that are easy to miss:
+
+- **Never move the desktop off GNOME** (Hyprland, Sway and the rest). The Duo
+  support below talks to mutter, and the second screen, the touch mapping and
+  the keyboard dock would all stop working.
+- **Check that an extension lists GNOME 46.** nixpkgs builds the newest
+  version, made for 49 and up, and GNOME 46 will not load one that leaves 46
+  out. The README shows the check.
+- **Enable extensions through `modules.desktopShell.extraExtensions`.** The
+  enabled list is pinned, so `make home` turns off one enabled any other way.
+
 ## Zenbook Duo hardware support lives in linux-on-zenbook-duo
 
 The dock policy, keyboard hotkeys and backlight, speaker chain, battery limit,
