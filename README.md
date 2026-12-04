@@ -1849,4 +1849,8 @@ home-manager switch --flake path:.#generic -b backup   # or your host profile
 
 ---
 
-**License**: MIT - Feel free to clone, fork, make it your own. I tried to make it easy to setup with just 1 script.
+**License**: GPL-3.0 or later. Feel free to clone, fork, make it your own. If you
+share a copy, changed or not, share it under the same licence, with its source.
+I tried to make it easy to setup with just 1 script.
+
+Copyright (C) 2025-2026 Jowi Aoun. The full text is in `LICENSE`.
