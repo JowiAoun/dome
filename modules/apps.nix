@@ -116,6 +116,40 @@ let
   hostEnvVars = [ "LD_LIBRARY_PATH" "GIO_MODULE_DIR" "GIO_EXTRA_MODULES" "GTK_PATH" "GDK_PIXBUF_MODULE_FILE" ];
   hostEnvUnsetArgs = lib.concatMapStringsSep " " (v: "-u ${v}") hostEnvVars;
 
+  # nixpkgs runs Discord and Zoom in a buildFHSEnv sandbox (bubblewrap) that has
+  # its own /usr. On Ubuntu that cuts them off from two things.
+  #
+  # The time zone. Inside, /etc/localtime is still the host's link to
+  # /usr/share/zoneinfo/America/Toronto, but the sandbox's /usr has no zoneinfo,
+  # so Chromium finds no zone and shows UTC. Measured 2026-12-03: Discord showed
+  # 4:08 AM on a message sent at 11:08 PM EST. NixOS keeps its zones in
+  # /etc/zoneinfo, which the sandbox passes through, so NixOS never sees this.
+  #
+  # Links. There is no xdg-open inside, and apt's Brave is in the host's
+  # /usr/bin, so clicking a link did nothing.
+  #
+  # So before the sandbox starts: TZ names the host's zone (Chromium reads TZ
+  # before /etc/localtime), Nix's zone files go at /etc/zoneinfo (the TZDIR the
+  # sandbox's own profile sets, for glibc), and xdg-utils goes on PATH with
+  # NIXOS_XDG_OPEN_USE_PORTAL set. A click then goes to the desktop portal,
+  # which opens the link in the default browser outside the sandbox.
+  fhsOnUbuntu = pkg: pkg.overrideAttrs (old: {
+    # The newline: Zoom's own commands end without one.
+    extraPreBwrapCmds = (old.extraPreBwrapCmds or "") + "\n" + ''
+      if [ -z "''${TZ:-}" ]; then
+        tz_link="$(readlink /etc/localtime 2>/dev/null || true)"
+        case "$tz_link" in */zoneinfo/?*) export TZ="''${tz_link##*/zoneinfo/}" ;; esac
+      fi
+      zone_args=()
+      if [ ! -e /etc/zoneinfo ]; then
+        zone_args=(--symlink ${pkgs.tzdata}/share/zoneinfo /etc/zoneinfo)
+      fi
+      export NIXOS_XDG_OPEN_USE_PORTAL=1
+      export PATH="${pkgs.xdg-utils}/bin''${PATH:+:$PATH}"
+    '';
+    extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [ ''"''${zone_args[@]}"'' ];
+  });
+
   # GUI apps that get the full treatment: package + patched desktop entries
   # (+ dash pin where pin = true). `ids` are the .desktop file names inside
   # ${package}/share/applications — read off the built packages, not guessed
@@ -139,7 +173,7 @@ let
     }
     {
       name = "discord";
-      package = pkgs.discord;
+      package = fhsOnUbuntu pkgs.discord;
       ids = [ "discord.desktop" ];        # Exec=Discord — bare name, needs patching
       pin = true;
       browser = false;
@@ -354,7 +388,7 @@ let
       # nixpkgs rewrites the shipped entry to a bare `Exec=zoom`, so it needs
       # the same absolute-path patching as everything else here.
       name = "zoom";
-      package = pkgs.zoom-us;
+      package = fhsOnUbuntu pkgs.zoom-us;
       ids = [ "Zoom.desktop" ];         # capital Z, like LocalSend
       pin = false;
       browser = false;
