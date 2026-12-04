@@ -106,6 +106,16 @@ let
   # " --flag ..." or "", so call sites can concatenate unconditionally.
   chromiumFlagsSuffix = lib.optionalString (cfg.chromiumFlags != [ ]) " ${chromiumFlagsStr}";
 
+  # What a nixpkgs wrapper exports for its own app, and every child it starts
+  # inherits. Thunderbird's sets all five. An Ubuntu program started with them
+  # loads Nix's libraries against Ubuntu's older glibc and dies before main.
+  # Measured 2026-12-03 with Thunderbird's environment: Brave stopped at
+  # "GLIBC_2.43 not found (required by .../alsa-lib-1.2.16.1/lib/libasound.so.2)",
+  # so a link clicked in a mail never reached the open browser. Whatever starts
+  # an Ubuntu program on behalf of any app drops them first.
+  hostEnvVars = [ "LD_LIBRARY_PATH" "GIO_MODULE_DIR" "GIO_EXTRA_MODULES" "GTK_PATH" "GDK_PIXBUF_MODULE_FILE" ];
+  hostEnvUnsetArgs = lib.concatMapStringsSep " " (v: "-u ${v}") hostEnvVars;
+
   # GUI apps that get the full treatment: package + patched desktop entries
   # (+ dash pin where pin = true). `ids` are the .desktop file names inside
   # ${package}/share/applications — read off the built packages, not guessed
@@ -794,6 +804,8 @@ let
   browserOpener =
     if browserBin == null then null
     else pkgs.writeShellScript "dome-browser" ''
+      # A tool run from inside a Nix-wrapped app carries that app's libraries.
+      unset ${lib.concatStringsSep " " hostEnvVars}
       exec ${pkgs.util-linux}/bin/setsid -f "${browserBin}" ${chromiumFlagsStr} "$@" </dev/null >/dev/null 2>&1
     '';
 
@@ -1003,7 +1015,7 @@ let
     # nothing: the dash kept Firefox and never showed Brave, while this script
     # cheerfully reported "dash pins already up to date" by reading its own
     # keyfile back. Nothing warns; the two stores just drift apart.
-    clean_env() { env -u LD_LIBRARY_PATH -u GIO_MODULE_DIR -u GIO_EXTRA_MODULES "$@"; }
+    clean_env() { env ${hostEnvUnsetArgs} "$@"; }
     gs()   { if [ -x /usr/bin/gsettings ]; then clean_env /usr/bin/gsettings "$@"; else clean_env gsettings "$@"; fi; }
     gio_() { if [ -x /usr/bin/gio ];       then clean_env /usr/bin/gio "$@";       else clean_env gio "$@";       fi; }
 
@@ -1125,6 +1137,7 @@ let
     # the source entry or the flag list changed since this was generated? If
     # not, leave the file alone, whatever else has since been layered onto it.
     OVERRIDE_MARKER_ID='modules.apps.chromiumFlags'
+    CLEAN_EXEC='/usr/bin/env ${hostEnvUnsetArgs}'
 
     # <flags> <wmclass-or-empty> <command> <candidate id>...
     chromium_flag_override() {
@@ -1152,7 +1165,7 @@ let
       # stamp in the existing file below instead of comparing content, so a
       # later module's edit to the same Exec line survives — see the note on
       # OVERRIDE_MARKER_ID above.
-      stamp="$(cat "$src" - <<< "$flags" | sha256sum | cut -c1-12)"
+      stamp="$(cat "$src" - <<< "$flags $CLEAN_EXEC" | sha256sum | cut -c1-12)"
       if [ -f "$dst" ] &&
          [ "$(sed -n "1s/.*\[$OVERRIDE_MARKER_ID:\([0-9a-f]*\)\].*/\1/p" "$dst")" = "$stamp" ]; then
         UNCHANGED="$UNCHANGED $id"
@@ -1164,10 +1177,12 @@ let
       # Incognito Window") have their own Exec lines, and a switch missing from
       # those is the "it works in some windows but not others" trap. Switches go
       # directly after the program so a trailing %U/%F field code stays last,
-      # where the desktop-entry spec wants it.
+      # where the desktop-entry spec wants it. $CLEAN_EXEC goes in front: a
+      # Nix app (Thunderbird, opening a link) starts these with its own
+      # libraries in the environment, see hostEnvVars.
       { printf '# dome: generated [%s:%s] — edits are overwritten by `make home`.\n' \
           "$OVERRIDE_MARKER_ID" "$stamp"
-        sed -E "s|^(Exec=[^[:space:]]+)|\1 $flags|" "$src"
+        sed -E "s|^(Exec=)([^[:space:]]+)|\1$CLEAN_EXEC \2 $flags|" "$src"
       } > "$tmp"
 
       # GNOME binds a window to its launcher by app_id. Where the vendor's entry
