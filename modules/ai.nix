@@ -199,28 +199,10 @@ let
   # `llm` talks to AI models from the terminal. The OpenRouter plugin gives it
   # every model on openrouter.ai. Its key lives in
   # ~/.config/io.datasette.llm/keys.json, set with `llm keys set openrouter`,
-  # so it never comes near this repo.
-  llmCli = pkgs.llm.withPlugins { llm-openrouter = true; };
-
-  # `venice` chats with Venice Uncensored on OpenRouter: on its own it opens a
-  # chat, with words it answers once, and it reads anything piped in. The
-  # OpenRouter plugin hides its models until a key is set, so say that plainly
-  # instead of letting llm report an unknown model. Only the stored key counts:
-  # with OPENROUTER_KEY in the environment instead, the models show up but the
+  # so it never comes near this repo. Only that stored key works: with
+  # OPENROUTER_KEY in the environment instead, the models show up but the
   # requests go out with no key (tested with llm 0.37.1, llm-openrouter 0.7.1).
-  veniceCli = pkgs.writeShellScriptBin "venice" ''
-    llm=${llmCli}/bin/llm
-    model=openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition
-    if ! "$llm" keys get openrouter >/dev/null 2>&1; then
-      echo "venice: no OpenRouter key yet. Make one at https://openrouter.ai/settings/keys," >&2
-      echo "then run: llm keys set openrouter" >&2
-      exit 1
-    fi
-    if [ $# -eq 0 ] && [ -t 0 ]; then
-      exec "$llm" chat -m "$model"
-    fi
-    exec "$llm" -m "$model" "$@"
-  '';
+  llmCli = pkgs.llm.withPlugins { llm-openrouter = true; };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -257,7 +239,7 @@ in
     # is not in this repo and must not be. Export ELEVENLABS_API_KEY in your
     # shell, or drop it in a .env file beside whatever project you are calling it
     # from, which the CLI reads on its own.
-    home.packages = [ pkgs.xclip elevenlabsCli llmCli veniceCli ]
+    home.packages = [ pkgs.xclip elevenlabsCli llmCli ]
       ++ lib.optional (!config.modules.node.enable) pkgs.nodejs_22;
 
     # Ollama runs AI models on this machine, as a user service on

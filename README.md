@@ -147,10 +147,10 @@ input, and `system/40-zenbook-duo.sh` runs that repo's installer.
   `~/.ollama`: `ollama pull <model>`, then `ollama run <model>`. This is the CPU
   build, see `modules/ai.nix` for the GPU one. Turn it off with
   `modules.ai.ollama = false`
-- **llm** and **venice**: `llm` talks to AI models from the terminal, with the
-  OpenRouter plugin, so every model on openrouter.ai works. `venice` chats with
-  Venice Uncensored through it: `venice` opens a chat, `venice "question"`
-  answers once, and `cat file | venice "explain this"` reads a file. Make a key
+- **llm** (`llm`): talks to AI models from the terminal, with the OpenRouter
+  plugin, so every model on openrouter.ai works. `llm chat -m openrouter/<model>`
+  opens a chat, `llm -m openrouter/<model> "question"` answers once, and
+  `cat file | llm -m openrouter/<model> "explain this"` reads a file. Make a key
   at openrouter.ai, then run `llm keys set openrouter`. The key stays in
   `~/.config/io.datasette.llm/keys.json`, never in this repo. `llm` keeps every
   prompt and answer in `logs.db` there, and `llm logs off` stops that
