@@ -367,6 +367,14 @@ in
               || echo "⚠️  codex install failed; retry: npm install -g @openai/codex@latest"
           fi
 
+          # opencode: the latest via npm, like Codex above.
+          if command -v npm >/dev/null 2>&1; then
+            echo "📦 Installing/refreshing opencode..."
+            npm install -g @opencode/cli@latest \
+              && echo "🔧 opencode ready: $(opencode --version 2>/dev/null || echo installed)" \
+              || echo "⚠️  opencode install failed; retry: npm install -g @opencode/cli@latest"
+          fi
+
           # skills (vercel-labs) — always to the latest, unlike the activation
           # hook, which only installs it when missing. This is the command to
           # run when a newer release is wanted.
@@ -440,6 +448,20 @@ in
         - Installed globally via npm rather than from nixpkgs, which carries a
           release nine months older; update with `ai-setup`, or
           `npm install -g @openai/codex@latest`
+
+        ## opencode
+        - An open-source coding agent that works with any model provider:
+          `opencode` opens it, `opencode run "..."` runs one prompt headless
+        - Add a provider with `/connect` (OpenRouter, a local Ollama and
+          more), then pick a model with `/models`
+        - The model needs tool calling. A model without it, like Hermes 4 on
+          OpenRouter, cannot work as an agent here
+        - Tab switches between the build agent (edits files, runs commands)
+          and the plan agent (read only)
+        - Config lives in `~/.config/opencode/opencode.json` and keys in
+          `~/.local/share/opencode`, neither managed by this repo
+        - Installed globally via npm (`@opencode/cli`); update with `ai-setup`,
+          or `npm install -g @opencode/cli@latest`
 
         ## Gemini CLI
         - Interactive AI development assistant: `gemini` (alias: `g`)
@@ -680,6 +702,38 @@ in
             echo "✅ codex installed to ~/.npm-global/bin (on PATH via the shell config) — run 'codex' to sign in"
           else
             echo "⚠️ codex install did not complete (network?). Re-run later: npm install -g @openai/codex@latest" >&2
+          fi
+        fi
+      fi
+    '';
+
+    # `opencode`, an open-source coding agent that works with any model
+    # provider (OpenRouter, a local Ollama, and the rest).
+    #
+    # From npm for the same reason as Codex: nixpkgs carries 2.3.0 against
+    # 2.4.5 upstream, and the agent moves weekly. v2 is published as
+    # @opencode/cli. The older opencode-ai package stops at 1.x, so do not use
+    # it. Like Codex, the package is a launcher, and the real binary comes in
+    # as one optionalDependency per platform (@opencode/cli-linux-x64 here).
+    #
+    # The model and the provider keys are yours to set, in opencode itself
+    # (`/connect`) and in ~/.config/opencode/opencode.json, which this repo does
+    # not manage. opencode keeps the keys in ~/.local/share/opencode, outside
+    # this repo.
+    #
+    # Installed only when missing, like Codex above. `ai-setup` pulls a newer
+    # one.
+    home.activation.installOpencodeCli = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      export PATH="${lib.makeBinPath [ pkgs.nodejs_22 pkgs.coreutils ]}:$PATH"
+      if [ ! -x "$HOME/.npm-global/bin/opencode" ]; then
+        if [ -n "''${DRY_RUN_CMD:-}" ]; then
+          echo "(dry run) would install opencode (npm install -g @opencode/cli)"
+        else
+          echo "📦 Installing opencode…"
+          if npm install -g --prefix "$HOME/.npm-global" @opencode/cli@latest >/dev/null 2>&1; then
+            echo "✅ opencode installed to ~/.npm-global/bin (on PATH via the shell config). Run 'opencode', then /connect to add a provider"
+          else
+            echo "⚠️ opencode install did not complete (network?). Re-run later: npm install -g @opencode/cli@latest" >&2
           fi
         fi
       fi

@@ -125,6 +125,13 @@ input, and `system/40-zenbook-duo.sh` runs that repo's installer.
   real Rust binary as a per-platform optional dependency, so it is a download
   rather than a build. Its config (`~/.codex/config.toml`) is deliberately
   **not** managed here: approval mode, sandbox policy and model are yours
+- **opencode** (`opencode`): an open-source coding agent that works with any
+  model provider, OpenRouter and a local Ollama included. From **npm**
+  (`@opencode/cli`, v2), like Codex, because nixpkgs is a release behind.
+  Add a provider with `/connect` inside it, then pick a model with `/models`.
+  The model must support tool calling. Its config
+  (`~/.config/opencode/opencode.json`) and keys are yours, not this repo's.
+  Update with `ai-setup`
 - **skills** ([vercel-labs/skills](https://github.com/vercel-labs/skills)): the
   open agent-skills CLI. Upstream documents `npx skills …`; this installs it
   globally instead, so it is a real `skills` command that starts instantly and
