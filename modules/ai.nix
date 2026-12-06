@@ -234,6 +234,19 @@ in
     home.packages = [ pkgs.xclip elevenlabsCli ]
       ++ lib.optional (!config.modules.node.enable) pkgs.nodejs_22;
 
+    # Ollama runs AI models on this machine, as a user service on
+    # 127.0.0.1:11434. The app is 82 MB. The models are what take room: each
+    # one is its own download into ~/.ollama, 2 to 7 GB for the sizes that fit
+    # in this laptop's 14 GB of RAM. A model leaves memory after 5 minutes
+    # unused.
+    #
+    # This is the CPU build. pkgs.ollama-vulkan can use the Intel Arc GPU, but
+    # Ollama's Vulkan backend has given garbage output from 3B+ models on
+    # recent Intel laptop GPUs, so try it by hand before switching to it here.
+    services.ollama = lib.mkIf cfg.ollama {
+      enable = true;
+    };
+
     # Keep wl-clipboard's throwaway toplevel out of the dash — Claude Code only.
     programs.zsh.initContent = lib.mkIf config.programs.zsh.enable claudeWrapper;
     programs.bash.initExtra = lib.mkIf config.programs.bash.enable claudeWrapper;

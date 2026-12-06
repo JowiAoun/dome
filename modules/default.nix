@@ -25,6 +25,17 @@
       node.enable = lib.mkEnableOption "Node.js development environment";
       java.enable = lib.mkEnableOption "Java development environment";
       ai.enable = lib.mkEnableOption "AI development tools (Claude, Ollama, Copilot, etc.)";
+      ai.ollama = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        example = false;
+        description = ''
+          Run Ollama, which runs AI models on this machine, as a user service on
+          127.0.0.1:11434. Only applies with modules.ai on. Off on Codespaces,
+          which has no user systemd. The models are separate downloads, into
+          ~/.ollama: `ollama pull <model>`.
+        '';
+      };
       cloud.enable = lib.mkEnableOption "Cloud development tools (Google Cloud CLI, AWS CLI, Azure CLI, Terraform, Pulumi, kubectl)";
 
       # Deliberately NOT under `apps`. The terminal is what every other tool in

@@ -47,6 +47,8 @@ in
     node.enable = userConfig.modules.node;
     java.enable = userConfig.modules.java;
     ai.enable = userConfig.modules.ai;
+    # Ollama runs as a user service, and Codespaces has no user systemd.
+    ai.ollama = !isCodespaces;
     cloud.enable = userConfig.modules.cloud;
     # `or false`: user-config.nix files written before the apps module existed
     # have no such attribute, and a missing attr is an evaluation error, not a

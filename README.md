@@ -142,6 +142,11 @@ input, and `system/40-zenbook-duo.sh` runs that repo's installer.
   zsh. It needs an API key, which is not stored here: export
   `ELEVENLABS_API_KEY`, or put it in a `.env` file in the directory you run it
   from, which the CLI loads by itself
+- **Ollama** (`ollama`): runs AI models on this machine, as a user service on
+  `127.0.0.1:11434`. The app is 82 MB, and each model is its own download into
+  `~/.ollama`: `ollama pull <model>`, then `ollama run <model>`. This is the CPU
+  build, see `modules/ai.nix` for the GPU one. Turn it off with
+  `modules.ai.ollama = false`
 - **Claude Code keybindings** (`~/.claude/keybindings.json`): **Shift+Enter**
   inserts a newline. That needs a terminal that can encode a modified Enter —
   see the terminal module below. **Ctrl+Shift+Down** and **Ctrl+Shift+Up** jump
