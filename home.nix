@@ -768,8 +768,8 @@ in
         sidePanelWidth = 0.3333;
       };
       git = {
-        pagers = [
-          { pager = "delta --dark --paging=never"; }
+        diffRenderers = [
+          { command = "delta --dark --paging=never"; }
         ];
         commit = {
           signOff = false;
