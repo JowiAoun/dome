@@ -385,6 +385,21 @@ let
       probeCommands = [ "thunderbird" ];
     }
     {
+      # Mail for several accounts, with one inbox for all of them: Gmail, and
+      # Microsoft 365 through its own Office 365 sign-in. Installed next to
+      # Thunderbird while the accounts move over, so Thunderbird keeps mailto:
+      # for now. It reads its command line with optimist, which ignores flags
+      # it does not know, so the Chromium flags are safe.
+      name = "mailspring";
+      package = pkgs.mailspring;
+      ids = [ "Mailspring.desktop" ];   # capital M, read off the built package
+      pin = false;
+      browser = false;
+      chromium = true;                  # Electron (share/mailspring/resources/app.asar)
+      probeDesktop = [ "Mailspring.desktop" "mailspring.desktop" "com.getmailspring.Mailspring.desktop" "mailspring_mailspring.desktop" ];
+      probeCommands = [ "mailspring" ];
+    }
+    {
       # nixpkgs rewrites the shipped entry to a bare `Exec=zoom`, so it needs
       # the same absolute-path patching as everything else here.
       name = "zoom";
