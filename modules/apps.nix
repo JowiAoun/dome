@@ -82,8 +82,19 @@ let
   hostEnvVars = [ "LD_LIBRARY_PATH" "GIO_MODULE_DIR" "GIO_EXTRA_MODULES" "GTK_PATH" "GDK_PIXBUF_MODULE_FILE" ];
   hostEnvUnsetArgs = lib.concatMapStringsSep " " (v: "-u ${v}") hostEnvVars;
 
+  # GNOME's settings-daemon schemas, compiled on their own for the sandbox
+  # below. Only the schema files are kept, so the daemon itself is not pulled in.
+  gsdSchemas = pkgs.runCommand "gnome-settings-daemon-schemas" {
+    nativeBuildInputs = [ pkgs.glib ];
+  } ''
+    mkdir -p $out/share/glib-2.0/schemas
+    cp ${pkgs.gnome-settings-daemon}/share/gsettings-schemas/*/glib-2.0/schemas/*.xml \
+      $out/share/glib-2.0/schemas/
+    glib-compile-schemas $out/share/glib-2.0/schemas
+  '';
+
   # nixpkgs runs Discord and Zoom in a buildFHSEnv sandbox (bubblewrap) that has
-  # its own /usr. On Ubuntu that cuts them off from two things.
+  # its own /usr. On Ubuntu that cuts them off from three things.
   #
   # The time zone. Inside, /etc/localtime is still the host's link to
   # /usr/share/zoneinfo/America/Toronto, but the sandbox's /usr has no zoneinfo,
@@ -93,6 +104,14 @@ let
   #
   # Links. There is no xdg-open inside, and apt's Brave is in the host's
   # /usr/bin, so clicking a link did nothing.
+  #
+  # GNOME's schemas. Zoom 7.2 reads the media-keys settings on a Wayland
+  # session, and the sandbox's /usr/share has no gnome-settings-daemon schemas,
+  # so GLib aborted it: "Settings schema
+  # 'org.gnome.settings-daemon.plugins.media-keys' is not installed", then
+  # signal 11, before any window. Measured 2026-12-08, Zoom 7.2.5.6661.
+  # gsdSchemas goes first on XDG_DATA_DIRS. GLib reads the values from dconf as
+  # usual, so only the list of keys comes from here.
   #
   # So before the sandbox starts: TZ names the host's zone (Chromium reads TZ
   # before /etc/localtime), Nix's zone files go at /etc/zoneinfo (the TZDIR the
@@ -111,6 +130,7 @@ let
         zone_args=(--symlink ${pkgs.tzdata}/share/zoneinfo /etc/zoneinfo)
       fi
       export NIXOS_XDG_OPEN_USE_PORTAL=1
+      export XDG_DATA_DIRS="${gsdSchemas}/share''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
       export PATH="${pkgs.xdg-utils}/bin''${PATH:+:$PATH}"
     '';
     extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [ ''"''${zone_args[@]}"'' ];
