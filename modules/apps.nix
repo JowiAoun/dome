@@ -26,40 +26,6 @@
 let
   cfg = config.modules.apps;
 
-  # Middle click must NEVER paste — the Gecko half of that. The Chromium and
-  # Electron half is chromiumFlags below; the GTK-wide half is a dconf key in
-  # modules/desktop-shell.nix. Gecko needs its own because its content area is
-  # neither GTK nor Blink: Thunderbird's compose window and Firefox's page area
-  # are drawn by Gecko, which implements middle-click paste itself off
-  # `middlemouse.paste` and ignores gtk-enable-primary-paste completely.
-  #
-  # This CANNOT go in the enterprise policy in system/77-gecko-policy.sh beside
-  # the autoscroll pref, which is worth writing down because it looks like it
-  # should. Gecko's Preferences policy only accepts prefs matching an allowlist
-  # compiled into the app (modules/policies/Policies.sys.mjs, `allowedPrefixes`,
-  # read out of the shipped omni.ja):
-  #
-  #   accessibility. app.update. browser. calendar. chat. datareporting.policy.
-  #   dom. extensions. general.autoScroll general.smoothScroll geo. gfx. intl.
-  #   layers. layout. mail. mailnews. media. network. pdfjs. places. print.
-  #   signon. spellchecker. ui. widget.
-  #
-  # `middlemouse.` is absent — and note `general.autoScroll` is on that list BY
-  # NAME, which is precisely why the autoscroll policy works and why this one
-  # cannot be added next to it. A middlemouse pref in policies.json is dropped
-  # with "Preference not allowed for stability reasons" and does nothing at all.
-  #
-  # autoconfig is the supported route for an arbitrary pref, and nixpkgs' Gecko
-  # wrapper already wires it up — the built package ships
-  # defaults/pref/autoconfig.js pointing at mozilla.cfg, and `extraPrefs` is
-  # appended to that file. lockPref rather than defaultPref so it cannot be
-  # switched back on by accident, and because autoconfig applies to EVERY
-  # profile, including ones created later, which a per-profile user.js does not.
-  geckoNoMiddleClickPaste = ''
-    lockPref("middlemouse.paste", false);
-    lockPref("middlemouse.contentLoadURL", false);
-  '';
-
   # Extra command-line switches for every Chromium-based app
   # (modules.apps.chromiumFlags — middle-click autoscroll by default). Electron
   # IS Chromium, so the browser and the Electron apps share one list.
@@ -107,7 +73,7 @@ let
   chromiumFlagsSuffix = lib.optionalString (cfg.chromiumFlags != [ ]) " ${chromiumFlagsStr}";
 
   # What a nixpkgs wrapper exports for its own app, and every child it starts
-  # inherits. Thunderbird's sets all five. An Ubuntu program started with them
+  # inherits. Thunderbird's set all five. An Ubuntu program started with them
   # loads Nix's libraries against Ubuntu's older glibc and dies before main.
   # Measured 2026-12-03 with Thunderbird's environment: Brave stopped at
   # "GLIBC_2.43 not found (required by .../alsa-lib-1.2.16.1/lib/libasound.so.2)",
@@ -369,32 +335,19 @@ let
       probeCommands = [ "audacity" ];
     }
     {
-      # The official Mozilla build. Ubuntu ships Thunderbird as a snap on
-      # installs that include it, so thunderbird_thunderbird.desktop is in the
-      # probe list: if the machine already has it, this copy is not installed
-      # and the existing one keeps owning mailto:.
-      name = "thunderbird";
-      # extraPrefs, not the policies.json in system/77-gecko-policy.sh: the
-      # policy engine rejects middlemouse.* outright. See geckoNoMiddleClickPaste.
-      package = pkgs.thunderbird.override { extraPrefs = geckoNoMiddleClickPaste; };
-      ids = [ "thunderbird.desktop" ];  # Exec=thunderbird, Icon=thunderbird — both need patching
-      pin = true;
-      browser = false;
-      mailer = true;                    # -> default handler for mailto: and .eml
-      probeDesktop = [ "thunderbird.desktop" "mozilla-thunderbird.desktop" "net.thunderbird.Thunderbird.desktop" "thunderbird_thunderbird.desktop" ];
-      probeCommands = [ "thunderbird" ];
-    }
-    {
-      # Mail for several accounts, with one inbox for all of them: Gmail, and
-      # Microsoft 365 through its own Office 365 sign-in. Installed next to
-      # Thunderbird while the accounts move over, so Thunderbird keeps mailto:
-      # for now. It reads its command line with optimist, which ignores flags
-      # it does not know, so the Chromium flags are safe.
+      # The mail app: several accounts, with one inbox for all of them. Gmail,
+      # and Microsoft 365 through its own Office 365 sign-in. It reads its
+      # command line with optimist, which ignores flags it does not know, so
+      # the Chromium flags are safe. Its settings are in modules/mailspring.nix.
       name = "mailspring";
       package = pkgs.mailspring;
       ids = [ "Mailspring.desktop" ];   # capital M, read off the built package
-      pin = false;
+      pin = true;
       browser = false;
+      mailer = true;                    # -> default handler for mailto:
+      # Its entry declares mailto: and nothing else, so .eml files and mid:
+      # links are not sent to it.
+      mailTypes = [ "x-scheme-handler/mailto" ];
       chromium = true;                  # Electron (share/mailspring/resources/app.asar)
       probeDesktop = [ "Mailspring.desktop" "mailspring.desktop" "com.getmailspring.Mailspring.desktop" "mailspring_mailspring.desktop" ];
       probeCommands = [ "mailspring" ];
@@ -863,6 +816,8 @@ let
   mailerApp = lib.findFirst (a: a.mailer or false) null patched;
   mailerId = if mailerApp == null then "" else builtins.head mailerApp.ids;
   mailerName = if mailerApp == null then "" else mailerApp.name;
+  mailerTypes = if mailerApp == null then "" else lib.concatStringsSep " "
+    (mailerApp.mailTypes or [ "x-scheme-handler/mailto" "message/rfc822" "x-scheme-handler/mid" ]);
 
   # GNOME identifies a window by its Wayland app_id and matches that against
   # StartupWMClass to decide which launcher (and therefore which icon) it
@@ -1012,7 +967,7 @@ let
     [ "org.gnome.TextEditor.desktop" "gnome-text-editor.desktop" ]            # Text Editor
     [ config.modules.terminal.desktopId ]                                     # Ghostty
     (candidatesFor "discord")
-    (candidatesFor "thunderbird")
+    (candidatesFor "mailspring")
     (candidatesFor "xournalpp")
     [ "notion.desktop" ]
     claudeIds                                                                 # Claude Desktop
@@ -1227,7 +1182,7 @@ let
       # those is the "it works in some windows but not others" trap. Switches go
       # directly after the program so a trailing %U/%F field code stays last,
       # where the desktop-entry spec wants it. $CLEAN_EXEC goes in front: a
-      # Nix app (Thunderbird, opening a link) starts these with its own
+      # Nix app (Mailspring, opening a link) starts these with its own
       # libraries in the environment, see hostEnvVars.
       { printf '# dome: generated [%s:%s] — edits are overwritten by `make home`.\n' \
           "$OVERRIDE_MARKER_ID" "$stamp"
@@ -1336,8 +1291,9 @@ let
     }
 
     # ── 2. default mail client ───────────────────────────────────────────────
-    # mailto: is the one that matters (every "email us" link on the web); the
-    # other two make .eml files and mid: links open in it as well. Left alone
+    # mailto: is the one that matters (every "email us" link on the web).
+    # message/rfc822 (.eml) and mid: are added when the app declares them
+    # (mailTypes on its entry). Left alone
     # if the machine already has its own copy — the same rule as the browser.
     set_default_mail_client() {
       local id="${mailerId}" mimeapps type
@@ -1348,7 +1304,7 @@ let
         log "default mail client is already $id"
         return 0
       fi
-      for type in x-scheme-handler/mailto message/rfc822 x-scheme-handler/mid; do
+      for type in ${mailerTypes}; do
         gio_ mime "$type" "$id" >/dev/null 2>&1 || warn "could not set $type -> $id"
       done
       log "default mail client set to $id"
@@ -1675,19 +1631,15 @@ in
         fi
       '';
 
-      # Middle-click paste off in Gecko apps this repo does NOT build.
+      # Middle-click paste off in Firefox, the Gecko half of "middle click
+      # never pastes". Gecko draws its own page area and ignores the GTK key,
+      # and the enterprise policy in system/77-gecko-policy.sh rejects
+      # middlemouse.* prefs (README.md, "Middle click", has why).
       #
-      # geckoNoMiddleClickPaste handles the Thunderbird we install, through the
-      # autoconfig file inside the package. That route is closed for anything
-      # from snap, apt or flatpak: autoconfig lives in the install tree and
-      # those are read-only images owned by the packager. Firefox here is the
-      # Ubuntu snap, so it needs the other mechanism.
-      #
-      # user.js is that mechanism, and it is the only one that works whatever
-      # the packaging: Gecko reads it on every start and applies it over
-      # prefs.js. The cost is that it is per PROFILE — a profile created after
-      # this runs is not covered until the next `make home`, which is exactly
-      # why the Thunderbird we do build uses autoconfig instead.
+      # Firefox here is the Ubuntu snap, a read-only image, so autoconfig is
+      # the packager's to set. user.js works whatever the packaging: Gecko reads
+      # it on every start and applies it over prefs.js. It is per profile, so a
+      # profile created after this runs is covered at the next `make home`.
       #
       # Each line carries the marker as a trailing comment, so removing the
       # block later is a one-line grep -v and hand-written prefs are untouched.

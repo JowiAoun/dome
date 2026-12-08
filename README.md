@@ -352,8 +352,9 @@ the default browser, and the GNOME dash:
 - **Brave** — pinned to the dash (in Firefox's old slot) and set as the default
   browser for `http`/`https`/`text/html`; the Firefox pin is removed (the snap
   itself is left installed)
-- **Thunderbird** — pinned, and set as the default mail client for `mailto:`,
-  `message/rfc822` (`.eml`) and `mid:`
+- **Mailspring**: pinned, and set as the default mail client for `mailto:`.
+  One inbox for several accounts. `modules/mailspring.nix` sets its window
+  frame and theme once, and keeps its login entry working after updates
 - **Discord** — pinned to the dash
 - **Xournal++** — pinned to the dash; handwritten notes and PDF annotation
   with the pen; `modules/xournalpp.nix` configures how it looks
@@ -1139,9 +1140,9 @@ covered by the one that draws its text box:
 
 | Stack | Where it is set | Covers |
 |---|---|---|
-| GTK 3/4 | `gtk-enable-primary-paste` dconf key, `modules/desktop-shell.nix` | Nautilus, Text Editor, Settings, GTK file dialogs, and the GTK chrome of Firefox/Thunderbird |
+| GTK 3/4 | `gtk-enable-primary-paste` dconf key, `modules/desktop-shell.nix` | Nautilus, Text Editor, Settings, GTK file dialogs, and the GTK chrome of Firefox |
 | Blink | `--blink-settings=middleClickPasteAllowed=false` in `modules.apps.chromiumFlags` | Brave and every Electron app |
-| Gecko | `middlemouse.paste`, `modules/apps.nix` | Thunderbird's compose window, Firefox page content |
+| Gecko | `middlemouse.paste`, `modules/apps.nix` | Firefox page content |
 | Ghostty | *not possible* — see below | — |
 
 The GTK key is **set explicitly rather than trusted**, because its default is not
@@ -1171,23 +1172,16 @@ which is exactly why the autoscroll policy works and why this one cannot join
 it — a `middlemouse` pref in `policies.json` is dropped with *"Preference not
 allowed for stability reasons"* and silently does nothing.
 
-So Gecko uses **autoconfig**, the supported route for an arbitrary pref, by two
-different paths depending on who packaged the app:
+Firefox is the Ubuntu snap, a read-only image, so autoconfig, the other route
+for an arbitrary pref, is the packager's to set. The one that works whatever the
+packaging is a per-profile `user.js`, which a home-manager activation step
+writes into each Firefox profile it finds. Each line carries a
+`// dome:no-middle-click-paste` marker, so the block comes out with one
+`grep -v` and hand-written prefs stay. A profile made later is covered at the
+next `make home`. A Gecko app built from nixpkgs could use autoconfig instead:
+its wrapper ships `defaults/pref/autoconfig.js`, and `extraPrefs` appends to it.
 
-- **Thunderbird** comes from nixpkgs, whose Gecko wrapper already ships
-  `defaults/pref/autoconfig.js` pointing at `mozilla.cfg`. `extraPrefs` in
-  `modules/apps.nix` appends `lockPref("middlemouse.paste", false)` to it.
-  `lockPref` so it cannot drift back on, and because autoconfig applies to
-  **every profile, including ones created later**.
-- **Firefox** is the Ubuntu snap, and a snap's install tree is a read-only image
-  — autoconfig is the packager's to set, not ours. The only mechanism that works
-  regardless of packaging is a per-profile `user.js`, which a home-manager
-  activation step writes into each Firefox profile it finds. Each line carries a
-  `// dome:no-middle-click-paste` marker so the block can be removed with one
-  `grep -v` and hand-written prefs are left alone. Being per-profile is the
-  reason the Thunderbird we *do* build uses autoconfig instead.
-
-Changes land at the app's **next start** — Gecko reads both files at startup.
+Changes land at Firefox's **next start**, when Gecko reads the file.
 
 **The terminal is the one place this is not possible.** Ghostty handles middle
 click itself and never reads `gtk-enable-primary-paste`, it exposes no setting

@@ -156,7 +156,7 @@ let
     "discord.desktop"
     "notion.desktop"
     "com.github.xournalpp.xournalpp.desktop"
-    "thunderbird.desktop"
+    "Mailspring.desktop"
     "youtube-music.desktop"
     "com.anthropic.Claude.desktop"
     "com.mitchellh.ghostty.desktop"
@@ -248,9 +248,9 @@ in
 
       # Middle click must never paste. This is the GTK-wide half of that (the
       # Chromium/Electron half is modules.apps.chromiumFlags, the Gecko half is
-      # the autoconfig in modules/apps.nix) and it covers every GTK3/GTK4 text
+      # Firefox's user.js in modules/apps.nix) and it covers every GTK3/GTK4 text
       # widget on the machine: Nautilus, Text Editor, Settings, the GTK chrome
-      # of Firefox and Thunderbird, GTK file dialogs everywhere.
+      # of Firefox, GTK file dialogs everywhere.
       #
       # Set explicitly rather than trusted, because the default is NOT the same
       # everywhere and `gsettings get` in a Nix shell lies about it: nixpkgs'
