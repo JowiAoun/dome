@@ -93,8 +93,20 @@ let
     glib-compile-schemas $out/share/glib-2.0/schemas
   '';
 
+  # Ubuntu's fonts for the same sandbox: its own fonts.conf, plus the folder
+  # the sandbox sees them in.
+  hostFontsDir = "/.host-fonts";
+  hostFontsConf = pkgs.writeText "fhs-host-fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>${hostFontsDir}</dir>
+      <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+    </fontconfig>
+  '';
+
   # nixpkgs runs Discord and Zoom in a buildFHSEnv sandbox (bubblewrap) that has
-  # its own /usr. On Ubuntu that cuts them off from three things.
+  # its own /usr. On Ubuntu that cuts them off from four things.
   #
   # The time zone. Inside, /etc/localtime is still the host's link to
   # /usr/share/zoneinfo/America/Toronto, but the sandbox's /usr has no zoneinfo,
@@ -112,6 +124,14 @@ let
   # signal 11, before any window. Measured 2026-12-08, Zoom 7.2.5.6661.
   # gsdSchemas goes first on XDG_DATA_DIRS. GLib reads the values from dconf as
   # usual, so only the list of keys comes from here.
+  #
+  # Fonts. The sandbox's /usr/share has no fonts, so fontconfig only found the
+  # ones in your home and Nix profile, and "sans-serif" matched Virgil, the
+  # handwritten font Rnote installs: all of Zoom's text came out handwritten
+  # (seen 2026-12-08). Ubuntu's /usr/share/fonts goes in read-only at
+  # /.host-fonts, a path the sandbox's own /usr cannot take, and
+  # FONTCONFIG_FILE adds that folder to Ubuntu's fonts.conf, whose aliases then
+  # pick Noto Sans like the rest of the desktop.
   #
   # So before the sandbox starts: TZ names the host's zone (Chromium reads TZ
   # before /etc/localtime), Nix's zone files go at /etc/zoneinfo (the TZDIR the
@@ -131,9 +151,13 @@ let
       fi
       export NIXOS_XDG_OPEN_USE_PORTAL=1
       export XDG_DATA_DIRS="${gsdSchemas}/share''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+      export FONTCONFIG_FILE=${hostFontsConf}
       export PATH="${pkgs.xdg-utils}/bin''${PATH:+:$PATH}"
     '';
-    extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [ ''"''${zone_args[@]}"'' ];
+    extraBwrapArgs = (old.extraBwrapArgs or [ ]) ++ [
+      ''"''${zone_args[@]}"''
+      "--ro-bind-try /usr/share/fonts ${hostFontsDir}"
+    ];
   });
 
   # GUI apps that get the full treatment: package + patched desktop entries
