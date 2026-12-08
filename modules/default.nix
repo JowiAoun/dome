@@ -8,6 +8,7 @@
     ./ai.nix
     ./cloud.nix
     ./apps.nix
+    ./mailspring.nix
     ./xournalpp.nix
     ./obs.nix
     ./vault.nix
