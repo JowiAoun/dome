@@ -262,6 +262,14 @@ in
       # answer the same for all of them.
       "org/gnome/desktop/interface".gtk-enable-primary-paste = false;
 
+      # Minimize, maximize and close, on the right. Ubuntu sets this layout in
+      # a schema override (10_ubuntu-settings.gschema.override) and never in
+      # dconf. An app from Nix reads nixpkgs' schemas, without that override,
+      # and gets GNOME's own default, 'appmenu:close': Mailspring's window had
+      # a close button and nothing else. A dconf value outranks both defaults,
+      # the same trick as the key above.
+      "org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close";
+
       # Ubuntu Dock and Dash to Panel both own the dash; running both gives two
       # docks, so the stock one is explicitly disabled rather than just dropped
       # from the enabled list (Ubuntu's session re-enables it otherwise).
