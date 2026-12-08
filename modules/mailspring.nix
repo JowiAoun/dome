@@ -23,6 +23,35 @@ let
   '';
 in
 {
+  # No menu bar at all, not even on Alt. "autohide" above keeps the normal
+  # window frame but shows File, Edit and the rest when Alt is pressed, and
+  # Mailspring has no setting to turn that off on Linux. Its Windows build
+  # hides the bar with setMenuBarVisibility(false) (src/app-env.js), so this
+  # small package does the same in every Mailspring window. Mailspring loads
+  # anything in ~/.config/Mailspring/packages. Keyboard shortcuts still work,
+  # and on Wayland the toolbar keeps its menu button for everything in the bar.
+  home.file.".config/Mailspring/packages/dome-hide-menubar/package.json".text = builtins.toJSON {
+    name = "dome-hide-menubar";
+    version = "1.0.0";
+    main = "./main.js";
+    description = "Hides the menu bar, including on Alt";
+    license = "GPL-3.0-or-later";
+    private = true;
+    engines.mailspring = "*";
+    syncInit = true;
+    windowTypes.all = true;
+  };
+  home.file.".config/Mailspring/packages/dome-hide-menubar/main.js".text = ''
+    module.exports = {
+      activate() {
+        const win = AppEnv.getCurrentWindow();
+        win.setAutoHideMenuBar(false);
+        win.setMenuBarVisibility(false);
+      },
+      deactivate() {},
+    };
+  '';
+
   # Mailspring writes config.json itself, so it cannot be a read-only link
   # from the store. It reads the file once at start and writes its own copy
   # back on every change, with no watch on the file, so an edit made while it
