@@ -1197,6 +1197,14 @@ wallpaper and the shell's styling. Nothing is picked yet. It sits behind
 [README](modules/rice/README.md) has the rules (GNOME stays, extensions must
 support GNOME 46, nothing that drains the battery) and where to look for ideas.
 
+### Trading
+
+`modules/trading/` installs MotiveWave from its Linux `.deb`, with no root step,
+and `mw-studies`, which builds your own studies with JDK 25 and loads them into
+a running MotiveWave. It sits behind `modules.trading.enable`, which
+`hosts/zenbook-duo` turns on. Its [README](modules/trading/README.md) has the
+steps.
+
 ### Camera
 
 `system/81-camera.sh` installs GNOME Snapshot, which shows up as **Camera**.
@@ -1832,6 +1840,7 @@ dome/
 │   ├── ai.nix             # AI tools (Claude Code, Codex, skills CLI, keybindings)
 │   ├── terminal.nix       # Ghostty + default-terminal wiring (not under apps)
 │   ├── rice/              # The desktop's own look, and its rules (README.md)
+│   ├── trading/           # MotiveWave + mw-studies for custom studies (README.md)
 │   ├── gaming.nix         # GameMode-wrapped game launchers (see system/86-)
 │   ├── tinyproxy.nix      # Local HTTP/HTTPS proxy as a user service
 │   ├── obs.nix            # OBS recording hotkeys that work unfocused

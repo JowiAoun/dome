@@ -15,6 +15,7 @@
     ./terminal.nix
     ./desktop-shell.nix
     ./rice
+    ./trading
     ./gaming.nix
     ./tinyproxy.nix
     ./vinegar.nix

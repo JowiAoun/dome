@@ -21,6 +21,9 @@
   # This repo's own look. modules/rice/README.md has the rules.
   modules.rice.enable = true;
 
+  # MotiveWave and the tools to write studies for it. modules/trading/README.md.
+  modules.trading.enable = true;
+
   zenduo = {
     enable = true;
     # Run the daemons from the live checkout rather than the flake's package,
