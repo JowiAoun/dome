@@ -200,10 +200,14 @@ in
 
   # Video downloader. YouTube needs a JavaScript runtime to unlock its video
   # links, and yt-dlp looks for deno first. Pointing at it here keeps deno off
-  # your PATH.
+  # your PATH. Brave's cookies sign it in, which YouTube asks for on this
+  # network. yt-dlp unlocks them with Brave's key in the GNOME keyring.
   programs.yt-dlp = {
     enable = true;
-    settings.js-runtimes = "deno:${pkgs.deno}/bin/deno";
+    settings = {
+      js-runtimes = "deno:${pkgs.deno}/bin/deno";
+      cookies-from-browser = "brave";
+    };
   };
 
   # GNOME desktop preferences that aren't tied to any one module. Written
