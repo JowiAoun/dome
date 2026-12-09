@@ -1,0 +1,8 @@
+{
+  "java.project.sourcePaths": ["src"],
+  "java.project.outputPath": "build/vscode",
+  "java.project.referencedLibraries": ["@MW_SDK@"],
+  "java.configuration.runtimes": [
+    { "name": "JavaSE-25", "path": "@MW_JDK@", "default": true }
+  ]
+}
