@@ -198,6 +198,14 @@ in
 
   programs.home-manager.enable = true;
 
+  # Video downloader. YouTube needs a JavaScript runtime to unlock its video
+  # links, and yt-dlp looks for deno first. Pointing at it here keeps deno off
+  # your PATH.
+  programs.yt-dlp = {
+    enable = true;
+    settings.js-runtimes = "deno:${pkgs.deno}/bin/deno";
+  };
+
   # GNOME desktop preferences that aren't tied to any one module. Written
   # through home-manager's dconf (a `dconf load`, straight into the dconf
   # database) — the same mechanism modules/desktop-shell.nix uses, and the one
