@@ -24,6 +24,12 @@
   # MotiveWave and the tools to write studies for it. modules/trading/README.md.
   modules.trading.enable = true;
 
+  # yt-dlp signs in to YouTube with a throwaway account, kept in its own
+  # Firefox profile so your real logins are never used. Open it with
+  # `firefox -P yt-dlp --no-remote` to sign in.
+  programs.yt-dlp.settings.cookies-from-browser =
+    "firefox:${config.home.homeDirectory}/snap/firefox/common/.mozilla/firefox/yt-dlp";
+
   zenduo = {
     enable = true;
     # Run the daemons from the live checkout rather than the flake's package,
