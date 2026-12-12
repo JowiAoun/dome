@@ -378,11 +378,12 @@ the default browser, and the GNOME dash:
   for masked sources. `wrapOBS` hands it to OBS through `OBS_PLUGINS_PATH`, so
   nothing is written under `~/.config/obs-studio` and your scene collections are
   left alone
-- **LibreOffice Draw** — installed, not pinned; the vector and page editor, and
-  the one app here that opens a PDF and lets you edit the text inside it.
-  nixpkgs has no Draw-only package, so the whole suite comes along (~1.6 GiB,
-  all from the binary cache) — but **only Draw gets an app-grid icon**. Writer,
-  Calc, Impress, Base and Math are installed and still work (they open their own
+- **LibreOffice Draw**, **Writer** and **Calc** — installed, not pinned. Draw is
+  the vector and page editor, and the one app here that opens a PDF and lets you
+  edit the text inside it. Writer is for documents and Calc for spreadsheets.
+  The whole suite comes as one package (~1.6 GiB, all from the binary cache),
+  but only these three get app-grid icons. Impress, Base and Math are installed
+  and still work (they open their own
   file types from Files, and appear under "Open With"); they are just marked
   `NoDisplay` via `hideIds` in `modules/apps.nix` so they stay out of the grid.
   Move one into that entry's `ids` to give it an icon

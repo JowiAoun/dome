@@ -215,8 +215,8 @@ let
       # compile. pkgs.libreoffice is the conservative "still" branch (25.2.x);
       # pkgs.libreoffice-fresh is 25.8.x and equally cached if ever wanted.
       #
-      # ONLY Draw gets an app-grid icon, which takes actual work: the package
-      # also ships writer/calc/impress/base/math/startcenter launchers, and
+      # Draw, Writer (documents) and Calc (spreadsheets) get app-grid icons.
+      # The package also ships impress/base/math/startcenter launchers, and
       # simply not listing them here is NOT enough to keep them out of the grid.
       #
       # MEASURED, because it is the opposite of what the VS Code note further
@@ -227,19 +227,19 @@ let
       #
       #   tr '\0' '\n' < /proc/$(pgrep -x gnome-shell)/environ | grep XDG_DATA_DIRS
       #
-      # So installing the suite for Draw alone silently adds SIX unasked-for
-      # icons. hideIds is the answer: each one is patched like any other entry
-      # and written to XDG_DATA_HOME, which XDG resolves in preference to the
-      # profile, with NoDisplay=true added. They keep working — Writer still
-      # opens a .odt from Files and still appears under "Open With" — they just
-      # do not clutter the grid. Move one into `ids` to give it an icon.
+      # So installing the suite silently adds every other icon too. hideIds is
+      # the answer: each one is patched like any other entry and written to
+      # XDG_DATA_HOME, which XDG resolves in preference to the profile, with
+      # NoDisplay=true added. They keep working. Impress still opens a .odp
+      # from Files and appears under "Open With"; they just do not clutter the
+      # grid. Move one into `ids` to give it an icon.
       #
       # xsltfilter.desktop is not listed: it is an internal helper that upstream
       # already ships NoDisplay, so there is nothing to override.
       name = "libreoffice";
       package = pkgs.libreoffice;
-      ids = [ "draw.desktop" ];           # bare generic name, not reverse-DNS — read off the package
-      hideIds = [ "writer.desktop" "calc.desktop" "impress.desktop" "base.desktop" "math.desktop" "startcenter.desktop" ];
+      ids = [ "draw.desktop" "writer.desktop" "calc.desktop" ];  # bare generic names, not reverse-DNS — read off the package
+      hideIds = [ "impress.desktop" "base.desktop" "math.desktop" "startcenter.desktop" ];
       pin = false;
       browser = false;
       # The probes are Draw-specific on purpose, where the entries above just
