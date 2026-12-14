@@ -152,6 +152,7 @@ APP_PROBES=(
   "mailspring|Mailspring.desktop mailspring.desktop com.getmailspring.Mailspring.desktop mailspring_mailspring.desktop|mailspring"
   "zoom|Zoom.desktop zoom.desktop us.zoom.Zoom.desktop zoom-client_zoom-client.desktop|zoom zoom-us"
   "mousam|io.github.amit9838.mousam.desktop mousam.desktop mousam_mousam.desktop|mousam"
+  "jellyfin-desktop|org.jellyfin.JellyfinDesktop.desktop com.github.iwalton3.jellyfin-media-player.desktop jellyfin-media-player.desktop jellyfin-desktop_jellyfin-desktop.desktop|jellyfin-desktop jellyfinmediaplayer"
   "vscode|code.desktop visual-studio-code.desktop code_code.desktop com.visualstudio.code.desktop|code"
 )
 

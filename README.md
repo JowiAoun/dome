@@ -360,6 +360,8 @@ the default browser, and the GNOME dash:
   with the pen; `modules/xournalpp.nix` configures how it looks
 - **draw.io**, **LocalSend**, **Bruno**, **OBS Studio**, **Zoom**, **Rnote** —
   installed, not pinned
+- **Jellyfin Desktop**: installed, not pinned. The player for the Jellyfin
+  server on the home server
 - **Audacity 4** — installed, not pinned. On 4.0.0, the Qt rewrite. The main
   nixpkgs pin still carries 3.7.7, so it comes from its own `nixpkgs-audacity`
   flake input, the same separate-pin trick Ghostty uses: `nix flake update

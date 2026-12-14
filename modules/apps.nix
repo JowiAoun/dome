@@ -420,6 +420,18 @@ let
       probeDesktop = [ "io.github.amit9838.mousam.desktop" "mousam.desktop" "mousam_mousam.desktop" ];
       probeCommands = [ "mousam" ];
     }
+    {
+      # The player for the Jellyfin server on the home server. Qt, not
+      # Electron, so no chromiumFlags. jellyfin-media-player is the old name
+      # of the same package.
+      name = "jellyfin-desktop";
+      package = pkgs.jellyfin-desktop;
+      ids = [ "org.jellyfin.JellyfinDesktop.desktop" ];
+      pin = false;
+      browser = false;
+      probeDesktop = [ "org.jellyfin.JellyfinDesktop.desktop" "com.github.iwalton3.jellyfin-media-player.desktop" "jellyfin-media-player.desktop" "jellyfin-desktop_jellyfin-desktop.desktop" ];
+      probeCommands = [ "jellyfin-desktop" "jellyfinmediaplayer" ];
+    }
   ];
 
   # VS Code is installed by home-manager's programs.vscode (home.nix), not by
