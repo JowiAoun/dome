@@ -160,6 +160,25 @@ let
     ];
   });
 
+  # Qt draws its own title bar on Wayland, because mutter leaves that to the
+  # app. Its built-in one ("bradient") is white whatever the theme. Ubuntu's
+  # Qt apps get GNOME's look from the QAdwaitaDecorations plugin, which follows
+  # dark mode and the button layout. A Nix Qt app does not see Ubuntu's copy,
+  # so this hands it the Nix one, built against the same Qt.
+  qtGnomeTitleBar = pkg: pkgs.symlinkJoin {
+    name = "${pkg.pname or pkg.name}-gnome-title-bar-${pkg.version or ""}";
+    inherit (pkg) meta;
+    paths = [ pkg ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      for bin in $out/bin/*; do
+        wrapProgram "$bin" \
+          --set QT_WAYLAND_DECORATION adwaita \
+          --prefix QT_PLUGIN_PATH : ${pkgs.qadwaitadecorations-qt6}/lib/qt-6/plugins
+      done
+    '';
+  };
+
   # GUI apps that get the full treatment: package + patched desktop entries
   # (+ dash pin where pin = true). `ids` are the .desktop file names inside
   # ${package}/share/applications — read off the built packages, not guessed
@@ -425,7 +444,7 @@ let
       # Electron, so no chromiumFlags. jellyfin-media-player is the old name
       # of the same package.
       name = "jellyfin-desktop";
-      package = pkgs.jellyfin-desktop;
+      package = qtGnomeTitleBar pkgs.jellyfin-desktop;
       ids = [ "org.jellyfin.JellyfinDesktop.desktop" ];
       pin = false;
       browser = false;
