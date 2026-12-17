@@ -270,6 +270,13 @@ in
       # the same trick as the key above.
       "org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close";
 
+      # Alt+` and Alt+~ are free for apps. GNOME uses them by default to switch
+      # between windows of the same app. Super+` still does that.
+      "org/gnome/desktop/wm/keybindings" = {
+        switch-group = [ "<Super>Above_Tab" ];
+        switch-group-backward = [ "<Shift><Super>Above_Tab" ];
+      };
+
       # Ubuntu Dock and Dash to Panel both own the dash; running both gives two
       # docks, so the stock one is explicitly disabled rather than just dropped
       # from the enabled list (Ubuntu's session re-enables it otherwise).
