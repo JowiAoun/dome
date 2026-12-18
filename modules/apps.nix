@@ -608,6 +608,12 @@ let
       wmClass = "";
     }
     {
+      name = "chatgpt";                  # /usr/lib/chatgpt/resources/app.asar (Codex Desktop)
+      command = "chatgpt";
+      ids = [ "chatgpt.desktop" ];
+      wmClass = "";
+    }
+    {
       name = "open-whispr";              # /opt/OpenWhispr/resources/app.asar
       command = "open-whispr";
       ids = [ "open-whispr.desktop" "openwhispr.desktop" "OpenWhispr.desktop" ];

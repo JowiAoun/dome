@@ -776,6 +776,25 @@ Turn it off with `claudeDesktop = false;`, or for one run:
 sudo bash system/run.sh --no-claude-desktop
 ```
 
+### Codex Desktop
+
+OpenAI's Codex app is **on** by default. OpenAI folded it into the ChatGPT
+desktop app (Linux preview), so the package is `chatgpt` and the app grid shows
+**ChatGPT**. Codex is inside it. `system/73-codex-desktop.sh` installs it from
+OpenAI's signed apt repository, so it updates with `sudo apt upgrade` like
+Claude Desktop.
+
+OpenAI publishes no key file to download, so the key is kept in
+`system/keys/codex-linux-repository.asc` (copied out of OpenAI's `.deb`), and
+the script checks its fingerprint before trusting it. It is not pinned to the
+dash. It lands at the end of the app grid.
+
+Turn it off with `codexDesktop = false;`, or for one run:
+
+```bash
+sudo bash system/run.sh --no-codex-desktop
+```
+
 These switches live outside `modules` in `user-config.nix`, because the root
 layer reads them with `sed` rather than through Nix:
 
@@ -784,6 +803,7 @@ dockerEngine = true;        # Docker Engine (CE)
 tailscale = true;           # Tailscale from its apt repo; joins nothing until `tailscale up`
 dockerDesktop = false;      # Docker Desktop GUI
 claudeDesktop = true;       # Claude desktop app (beta)
+codexDesktop = true;        # Codex, inside OpenAI's ChatGPT app (preview)
 openWhispr = true;          # OpenWhispr dictation, from its GitHub release (~1 GB)
 hyperframes = true;         # HyperFrames Studio, videos from HTML, from its .deb (~650 MB)
 braveBrowser = true;        # Brave from Brave's apt repo, not nixpkgs
@@ -794,7 +814,7 @@ flatpak = true;             # Flatpak + the Flathub remote, system-wide
 
 Each has a matching one-run override on `system/run.sh` — `--no-brave`,
 `--no-brave-policy`, `--no-gecko-policy`, `--no-openwhispr`, `--no-hyperframes`,
-`--no-claude-desktop`, `--no-flatpak`.
+`--no-claude-desktop`, `--no-codex-desktop`, `--no-flatpak`.
 
 ### Flatpak
 
@@ -915,7 +935,7 @@ app:
 
 | engine | apps | mechanism |
 | --- | --- | --- |
-| Chromium | Brave, Discord, VS Code, draw.io, Bruno, Claude Desktop, OpenWhispr, CurseForge | `modules.apps.chromiumFlags` (a command-line switch) |
+| Chromium | Brave, Discord, VS Code, draw.io, Bruno, Claude Desktop, ChatGPT (Codex), OpenWhispr, CurseForge | `modules.apps.chromiumFlags` (a command-line switch) |
 | Gecko | Firefox, Thunderbird | `system/77-gecko-policy.sh` (`general.autoScroll`, as policy) |
 
 #### Chromium: `modules.apps.chromiumFlags`

@@ -34,6 +34,8 @@
                           # sudo. Joins nothing until you run `tailscale up`. See system/62-tailscale.sh.
   dockerDesktop = false;  # Docker Desktop GUI: ~450 MB download, needs KVM
   claudeDesktop = true;   # Claude desktop app (Linux beta) from Anthropic's signed apt repo
+  codexDesktop = true;    # Codex desktop app (inside OpenAI's ChatGPT app, Linux preview) from
+                          # OpenAI's signed apt repo, ~1.6 GB. See system/73-codex-desktop.sh.
   openWhispr = true;      # OpenWhispr voice-to-text dictation, from the vendor's GitHub
                           # release (.deb). x64 Linux only, and a ~1 GB install — the
                           # script refuses rather than filling a small disk.

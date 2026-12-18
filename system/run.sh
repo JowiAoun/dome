@@ -13,7 +13,7 @@
 # Order: preflight (read-only) → Timeshift snapshot → base → kernel → GRUB,
 # then 40-zenbook-duo.sh (the linux-on-zenbook-duo installer) when the host
 # profile is zenbook-duo, then the host-independent extras (60 docker, 62 tailscale, 70 docker-desktop,
-# 74 hyperframes, 75 claude-desktop, 76 openwhispr, 77 gecko-policy, 78 brave, 79 brave-policy, 80 nix-gpu,
+# 73 codex-desktop, 74 hyperframes, 75 claude-desktop, 76 openwhispr, 77 gecko-policy, 78 brave, 79 brave-policy, 80 nix-gpu,
 # 81 camera, 82 flatpak, 83 qt-runtime, 85 apparmor-userns, 86 gamemode, 87 login-pin, 88 faillock,
 # 96 tpm-unlock, 95 luks).
 #
@@ -26,7 +26,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./lib.sh
 
-usage_text() { echo "usage: run.sh [--host <profile>] [--dry-run] [--snapshot] [--docker-desktop] [--no-claude-desktop] [--no-brave] [--no-brave-policy] [--no-gecko-policy] [--no-openwhispr] [--no-hyperframes] [--gamemode|--no-gamemode] [--flatpak|--no-flatpak]"; }
+usage_text() { echo "usage: run.sh [--host <profile>] [--dry-run] [--snapshot] [--docker-desktop] [--no-claude-desktop] [--no-codex-desktop] [--no-brave] [--no-brave-policy] [--no-gecko-policy] [--no-openwhispr] [--no-hyperframes] [--gamemode|--no-gamemode] [--flatpak|--no-flatpak]"; }
 usage() { die "$(usage_text)"; }
 
 while [ $# -gt 0 ]; do
@@ -40,6 +40,8 @@ while [ $# -gt 0 ]; do
     --docker-desktop) DOCKER_DESKTOP=1; export DOCKER_DESKTOP; shift ;;
     --claude-desktop)    CLAUDE_DESKTOP=1; export CLAUDE_DESKTOP; shift ;;
     --no-claude-desktop) CLAUDE_DESKTOP=0; export CLAUDE_DESKTOP; shift ;;
+    --codex-desktop)     CODEX_DESKTOP=1; export CODEX_DESKTOP; shift ;;
+    --no-codex-desktop)  CODEX_DESKTOP=0; export CODEX_DESKTOP; shift ;;
     --brave)             BRAVE_BROWSER=1; export BRAVE_BROWSER; shift ;;
     --no-brave)          BRAVE_BROWSER=0; export BRAVE_BROWSER; shift ;;
     --brave-policy)      BRAVE_POLICY=1; export BRAVE_POLICY; shift ;;
@@ -90,7 +92,7 @@ fi
 # Host-independent extras. Each one either honors a user-config.nix switch
 # (docker) or detects that it has nothing to do (GPU, AppArmor), and every one
 # of them logs why it is skipping — so they are safe to run unconditionally.
-for script in 60-docker.sh 62-tailscale.sh 70-docker-desktop.sh 74-hyperframes.sh 75-claude-desktop.sh 76-openwhispr.sh 77-gecko-policy.sh 78-brave.sh 79-brave-policy.sh 80-nix-gpu.sh 81-camera.sh 82-flatpak.sh 83-qt-runtime.sh 84-media.sh 85-apparmor-userns.sh 86-gamemode.sh 87-login-pin.sh 88-faillock.sh 96-tpm-unlock.sh 95-luks.sh; do
+for script in 60-docker.sh 62-tailscale.sh 70-docker-desktop.sh 73-codex-desktop.sh 74-hyperframes.sh 75-claude-desktop.sh 76-openwhispr.sh 77-gecko-policy.sh 78-brave.sh 79-brave-policy.sh 80-nix-gpu.sh 81-camera.sh 82-flatpak.sh 83-qt-runtime.sh 84-media.sh 85-apparmor-userns.sh 86-gamemode.sh 87-login-pin.sh 88-faillock.sh 96-tpm-unlock.sh 95-luks.sh; do
   log "── $script"
   bash "./$script"
 done

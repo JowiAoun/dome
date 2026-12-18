@@ -49,6 +49,7 @@ jobs:
           grep -q 'dockerEngine = true;' user-config.nix
           grep -q 'dockerDesktop = false;' user-config.nix
           grep -q 'claudeDesktop = true;' user-config.nix
+          grep -q 'codexDesktop = true;' user-config.nix
           # A browser must never be pinned to the flake: on by default so a
           # fresh machine gets Brave from apt, which keeps updating afterwards.
           grep -q 'braveBrowser = true;' user-config.nix

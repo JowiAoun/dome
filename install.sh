@@ -113,6 +113,7 @@ ensure_system_flag() { # <key> <default>
 ensure_system_flag dockerEngine true
 ensure_system_flag dockerDesktop false
 ensure_system_flag claudeDesktop true
+ensure_system_flag codexDesktop true
 ensure_system_flag openWhispr true
 ensure_system_flag braveBrowser true
 ensure_system_flag braveManagedPolicy true
