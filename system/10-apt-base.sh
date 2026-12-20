@@ -29,15 +29,6 @@ ensure_pkg \
   unzip \
   timeshift
 
-# Opensky (modules/ai.nix) sees and controls a GNOME Wayland desktop through
-# the screen-sharing portal, with a Python helper run by /usr/bin/python3.
-# These are what it imports. A desktop install has the first and last, but not
-# the GStreamer video bindings.
-ensure_pkg \
-  python3-gi \
-  gir1.2-gst-plugins-base-1.0 \
-  gstreamer1.0-pipewire
-
 # zsh as the login shell is a NICE-TO-HAVE, so it is best-effort: a network
 # blip fetching a new package must never abort the provision (that would also
 # stop the home-manager run that regenerates ~/.profile). zsh from apt lands in

@@ -204,92 +204,12 @@ let
   # requests go out with no key (tested with llm 0.37.1, llm-openrouter 0.7.1).
   llmCli = pkgs.llm.withPlugins { llm-openrouter = true; };
 
-  # Opensky controls the desktop by voice or text, an open-source take on
-  # OpenAI's Skydive. It lives in ~/Applications, outside Nix, so it can be the
-  # newest release. `opensky-update` installs or updates it; see the script for
-  # why it uses the tar.gz.
-  openskyUpdate = pkgs.writeShellApplication {
-    name = "opensky-update";
-    runtimeInputs = with pkgs; [ curl coreutils gawk gnutar gzip ];
-    text = ''
-      portal_python=${openskyPortalPython}/bin/opensky-portal-python
-      portal_runner=${./ai-opensky-portal.py}
-    '' + builtins.readFile ./ai-opensky-update.sh;
-  };
-
-  # The Python that runs Opensky's GNOME helper (gnome-portal.py). Before each
-  # click the helper checks where the pointer landed, using the pointer
-  # position PipeWire sends with the screen video. Ubuntu 24.04's GStreamer
-  # plugin for PipeWire (1.0.5) drops that position, so every click paused
-  # with "GNOME could not confirm the pointer position". PipeWire 1.6 from Nix
-  # passes it on. The whole stack (Python, GStreamer, PipeWire, libxkbcommon)
-  # comes from Nix, so no Nix library loads into an Ubuntu process. It still
-  # talks to Ubuntu's PipeWire service and GNOME's portal as before.
-  openskyPortalPython =
-    let
-      py = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
-      gst = pkgs.gst_all_1;
-      # When only the pointer moves over a still screen, GNOME sends an update
-      # with the new position and no picture. pipewiresrc drops any update with
-      # no picture (still true upstream on 2026-12-20), so the helper never
-      # heard about the move and every click still paused. This keeps an empty
-      # update when it carries the pointer position. The helper already skips
-      # empty updates when it keeps the last screen image. Only this copy of
-      # PipeWire is patched, and only the helper loads its plugin.
-      pipewireCursor = pkgs.pipewire.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace src/gst/gstpipewiresrc.c --replace-fail \
-            'if (gst_buffer_get_size(buf) == 0)' \
-            'if (gst_buffer_get_size(buf) == 0 && gst_buffer_get_meta(buf, GST_VIDEO_REGION_OF_INTEREST_META_API_TYPE) == NULL)'
-        '';
-      });
-    in
-    pkgs.writeShellScriptBin "opensky-portal-python" ''
-      export GI_TYPELIB_PATH=${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.glib.out pkgs.gobject-introspection gst.gstreamer.out gst.gst-plugins-base ]}
-      export GST_PLUGIN_SYSTEM_PATH_1_0=${lib.makeSearchPath "lib/gstreamer-1.0" [ gst.gstreamer.out gst.gst-plugins-base pipewireCursor ]}
-      export GST_REGISTRY_1_0="''${XDG_CACHE_HOME:-$HOME/.cache}/opensky-portal-gst-registry.bin"
-      export LD_LIBRARY_PATH=${pkgs.libxkbcommon}/lib
-      export OPENSKY_XCLIP=${pkgs.xclip}/bin/xclip
-      exec ${py}/bin/python3 "$@"
-    '';
-  openskyDir = "${config.home.homeDirectory}/Applications/opensky";
-
-  # Voice for Opensky through OpenWhispr; see the script.
-  openskyTalk = pkgs.writeShellApplication {
-    name = "opensky-talk";
-    runtimeInputs = with pkgs; [ glib xdotool sqlite libnotify coreutils ];
-    text = builtins.readFile ./ai-opensky-talk.sh;
-  };
-  # Only where there is a desktop to control. The home server turns the apps
-  # module off, so it gets none of this.
-  opensky = config.modules.apps.enable;
-
-  # GNOME does not let Opensky claim its own shortcut, so these start it and
-  # stop it. Super+Alt+O and Super+Alt+Esc are the ones its docs suggest.
-  # Super+Alt+Space talks to it through OpenWhispr.
-  #
-  # openwhispr is listed with no settings of its own. OpenWhispr writes that
-  # entry itself for its dictation key, and without it in this list every
-  # `make home` would drop it.
-  # The list merges with the OBS shortcuts in modules/obs.nix.
+  # OpenWhispr adds its dictation shortcut to GNOME's custom shortcut list on
+  # its own, under custom-keybindings/openwhispr. modules/obs.nix declares that
+  # list, so every `make home` would drop OpenWhispr's entry and its key would
+  # quietly stop working. Listing the path here keeps it; its name, command and
+  # key stay OpenWhispr's.
   mediaKeys = "org/gnome/settings-daemon/plugins/media-keys";
-  openskyShortcuts = {
-    opensky-open = {
-      name = "Opensky: open, or bring the bar back";
-      command = "${openskyDir}/opensky";
-      binding = "<Super><Alt>o";
-    };
-    opensky-stop = {
-      name = "Opensky: stop and hide the bar";
-      command = "${openskyDir}/opensky --stop";
-      binding = "<Super><Alt>Escape";
-    };
-    opensky-talk = {
-      name = "Opensky: talk (press again to send)";
-      command = "${openskyTalk}/bin/opensky-talk";
-      binding = "<Super><Alt>space";
-    };
-  };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -327,50 +247,11 @@ in
     # shell, or drop it in a .env file beside whatever project you are calling it
     # from, which the CLI reads on its own.
     home.packages = [ pkgs.xclip elevenlabsCli llmCli ]
-      ++ lib.optional opensky openskyUpdate
       ++ lib.optional (!config.modules.node.enable) pkgs.nodejs_22;
 
-    # Opensky: installed on the first `make home`, then updated with
-    # `opensky-update`. The launcher is hidden until the app is there, because
-    # GNOME skips an entry whose Exec does not exist.
-    home.activation.installOpensky = lib.mkIf opensky (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ -n "''${DRY_RUN_CMD:-}" ]; then
-        [ -x "${openskyDir}/opensky" ] || echo "(dry run) would install Opensky into ~/Applications"
-      elif ! ${openskyUpdate}/bin/opensky-update --if-missing; then
-        echo "⚠️ Opensky did not install (network?). Retry later: opensky-update" >&2
-      fi
-    '');
-
-    home.file.".local/bin/opensky" = lib.mkIf opensky {
-      source = config.lib.file.mkOutOfStoreSymlink "${openskyDir}/opensky";
+    dconf.settings = lib.mkIf config.modules.apps.enable {
+      "${mediaKeys}".custom-keybindings = [ "/${mediaKeys}/custom-keybindings/openwhispr/" ];
     };
-
-    # No Chromium flags: Opensky places its bar through XWayland on purpose.
-    #
-    # Written into ~/.local/share/applications, not with xdg.desktopEntries.
-    # That puts it in ~/.nix-profile/share/applications, and GNOME does not
-    # notice a new entry there until you log in again: `make home` swaps the
-    # whole profile folder, so the folder GNOME watches never changes.
-    xdg.dataFile."applications/opensky.desktop" = lib.mkIf opensky {
-      text = ''
-        [Desktop Entry]
-        Type=Application
-        Name=Opensky
-        GenericName=Desktop agent
-        Comment=Control your desktop by voice or text
-        Exec=${openskyDir}/opensky
-        Icon=${openskyDir}/resources/assets/icon.png
-        Categories=Utility;
-        Terminal=false
-      '';
-    };
-
-    dconf.settings = lib.mkIf opensky ({
-      "${mediaKeys}".custom-keybindings =
-        lib.mapAttrsToList (n: _: "/${mediaKeys}/custom-keybindings/${n}/") openskyShortcuts
-        ++ [ "/${mediaKeys}/custom-keybindings/openwhispr/" ];
-    }
-    // lib.mapAttrs' (n: v: lib.nameValuePair "${mediaKeys}/custom-keybindings/${n}" v) openskyShortcuts);
 
     # Ollama runs AI models on this machine, as a user service on
     # 127.0.0.1:11434. The app is 82 MB. The models are what take room: each
@@ -503,11 +384,6 @@ in
             npm install -g @opencode/cli@latest \
               && echo "🔧 opencode ready: $(opencode --version 2>/dev/null || echo installed)" \
               || echo "⚠️  opencode install failed; retry: npm install -g @opencode/cli@latest"
-          fi
-
-          # Opensky: the newest release into ~/Applications.
-          if command -v opensky-update >/dev/null 2>&1; then
-            opensky-update || echo "⚠️  Opensky update failed; retry: opensky-update"
           fi
 
           # skills (vercel-labs) — always to the latest, unlike the activation
