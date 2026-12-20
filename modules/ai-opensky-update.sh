@@ -14,8 +14,9 @@
 # because Ubuntu's own makes every click pause; see openskyPortalPython in
 # modules/ai.nix. Opensky starts the helper as `/usr/bin/python3 -I
 # gnome-portal.py`, so the vendor file is moved to gnome-portal.orig.py and a
-# short stand-in takes its place. `portal_python` is set by Nix above this
-# script.
+# short stand-in takes its place. The stand-in runs it through
+# ai-opensky-portal.py, which fixes the pointer check before clicks.
+# `portal_python` and `portal_runner` are set by Nix above this script.
 #
 # usage: opensky-update [--if-missing]
 set -euo pipefail
@@ -34,7 +35,7 @@ patch_portal() {
   fi
   stub="# Written by opensky-update: run Opensky's GNOME helper with PipeWire 1.6 from Nix.
 import os
-os.execv(\"$portal_python\", [\"$portal_python\", \"-I\", os.path.join(os.path.dirname(os.path.abspath(__file__)), \"gnome-portal.orig.py\")])"
+os.execv(\"$portal_python\", [\"$portal_python\", \"-I\", \"$portal_runner\", os.path.join(os.path.dirname(os.path.abspath(__file__)), \"gnome-portal.orig.py\")])"
   if [ "$(cat "$helper/gnome-portal.py" 2>/dev/null)" != "$stub" ]; then
     printf '%s\n' "$stub" > "$helper/gnome-portal.py"
     echo "Opensky's GNOME helper now uses PipeWire from Nix. Quit and reopen Opensky to pick it up."

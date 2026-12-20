@@ -213,6 +213,7 @@ let
     runtimeInputs = with pkgs; [ curl coreutils gawk gnutar gzip ];
     text = ''
       portal_python=${openskyPortalPython}/bin/opensky-portal-python
+      portal_runner=${./ai-opensky-portal.py}
     '' + builtins.readFile ./ai-opensky-update.sh;
   };
 
