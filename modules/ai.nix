@@ -290,14 +290,23 @@ in
     };
 
     # No Chromium flags: Opensky places its bar through XWayland on purpose.
-    xdg.desktopEntries.opensky = lib.mkIf opensky {
-      name = "Opensky";
-      genericName = "Desktop agent";
-      comment = "Control your desktop by voice or text";
-      exec = "${openskyDir}/opensky";
-      icon = "${openskyDir}/resources/assets/icon.png";
-      categories = [ "Utility" ];
-      terminal = false;
+    #
+    # Written into ~/.local/share/applications, not with xdg.desktopEntries.
+    # That puts it in ~/.nix-profile/share/applications, and GNOME does not
+    # notice a new entry there until you log in again: `make home` swaps the
+    # whole profile folder, so the folder GNOME watches never changes.
+    xdg.dataFile."applications/opensky.desktop" = lib.mkIf opensky {
+      text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Opensky
+        GenericName=Desktop agent
+        Comment=Control your desktop by voice or text
+        Exec=${openskyDir}/opensky
+        Icon=${openskyDir}/resources/assets/icon.png
+        Categories=Utility;
+        Terminal=false
+      '';
     };
 
     dconf.settings = lib.mkIf opensky ({
