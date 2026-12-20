@@ -214,12 +214,24 @@ let
     text = builtins.readFile ./ai-opensky-update.sh;
   };
   openskyDir = "${config.home.homeDirectory}/Applications/opensky";
+
+  # Voice for Opensky through OpenWhispr; see the script.
+  openskyTalk = pkgs.writeShellApplication {
+    name = "opensky-talk";
+    runtimeInputs = with pkgs; [ glib xdotool sqlite libnotify coreutils ];
+    text = builtins.readFile ./ai-opensky-talk.sh;
+  };
   # Only where there is a desktop to control. The home server turns the apps
   # module off, so it gets none of this.
   opensky = config.modules.apps.enable;
 
-  # GNOME does not let Opensky claim its own shortcut, so these two start it
-  # and stop it. Super+Alt+O and Super+Alt+Esc are the ones its docs suggest.
+  # GNOME does not let Opensky claim its own shortcut, so these start it and
+  # stop it. Super+Alt+O and Super+Alt+Esc are the ones its docs suggest.
+  # Super+Alt+Space talks to it through OpenWhispr.
+  #
+  # openwhispr is listed with no settings of its own. OpenWhispr writes that
+  # entry itself for its dictation key, and without it in this list every
+  # `make home` would drop it.
   # The list merges with the OBS shortcuts in modules/obs.nix.
   mediaKeys = "org/gnome/settings-daemon/plugins/media-keys";
   openskyShortcuts = {
@@ -232,6 +244,11 @@ let
       name = "Opensky: stop and hide the bar";
       command = "${openskyDir}/opensky --stop";
       binding = "<Super><Alt>Escape";
+    };
+    opensky-talk = {
+      name = "Opensky: talk (press again to send)";
+      command = "${openskyTalk}/bin/opensky-talk";
+      binding = "<Super><Alt>space";
     };
   };
 in
@@ -311,7 +328,8 @@ in
 
     dconf.settings = lib.mkIf opensky ({
       "${mediaKeys}".custom-keybindings =
-        lib.mapAttrsToList (n: _: "/${mediaKeys}/custom-keybindings/${n}/") openskyShortcuts;
+        lib.mapAttrsToList (n: _: "/${mediaKeys}/custom-keybindings/${n}/") openskyShortcuts
+        ++ [ "/${mediaKeys}/custom-keybindings/openwhispr/" ];
     }
     // lib.mapAttrs' (n: v: lib.nameValuePair "${mediaKeys}/custom-keybindings/${n}" v) openskyShortcuts);
 
