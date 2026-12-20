@@ -227,7 +227,7 @@ let
   # talks to Ubuntu's PipeWire service and GNOME's portal as before.
   openskyPortalPython =
     let
-      py = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+      py = pkgs.python3.withPackages (ps: [ ps.pygobject3 ps.xlib ]);
       gst = pkgs.gst_all_1;
       # When only the pointer moves over a still screen, GNOME sends an update
       # with the new position and no picture. pipewiresrc drops any update with
@@ -249,6 +249,7 @@ let
       export GST_PLUGIN_SYSTEM_PATH_1_0=${lib.makeSearchPath "lib/gstreamer-1.0" [ gst.gstreamer.out gst.gst-plugins-base pipewireCursor ]}
       export GST_REGISTRY_1_0="''${XDG_CACHE_HOME:-$HOME/.cache}/opensky-portal-gst-registry.bin"
       export LD_LIBRARY_PATH=${pkgs.libxkbcommon}/lib
+      export OPENSKY_XCLIP=${pkgs.xclip}/bin/xclip
       exec ${py}/bin/python3 "$@"
     '';
   openskyDir = "${config.home.homeDirectory}/Applications/opensky";
