@@ -18,9 +18,11 @@ toggle_whispr() {
 }
 
 # The class of the focused window. Opensky's bar is an XWayland window, so
-# xdotool can read it.
+# xdotool can read it. It reports "opensky"; the match ignores case.
 focused_is_opensky() {
-  [ "$(xdotool getactivewindow getwindowclassname 2>/dev/null || true)" = Opensky ]
+  local class
+  class="$(xdotool getactivewindow getwindowclassname 2>/dev/null || true)"
+  [ "${class,,}" = opensky ]
 }
 
 transcripts() {
