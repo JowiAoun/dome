@@ -132,6 +132,13 @@ input, and `system/40-zenbook-duo.sh` runs that repo's installer.
   The model must support tool calling. Its config
   (`~/.config/opencode/opencode.json`) and keys are yours, not this repo's.
   Update with `ai-setup`
+- **Opensky** ([saadkamal/opensky](https://github.com/saadkamal/opensky)):
+  controls the desktop by voice or text, with ChatGPT, Gemini or a local
+  Ollama model. Installed into `~/Applications/opensky` on the first
+  `make home`. Update it with `opensky-update`. **Super+Alt+O** opens it and
+  **Super+Alt+Esc** stops it. The first time it acts on the screen, GNOME asks
+  to share it: turn on **Allow Remote Interaction**. The GNOME helper needs
+  `gir1.2-gst-plugins-base-1.0`, which `sudo make system` installs
 - **skills** ([vercel-labs/skills](https://github.com/vercel-labs/skills)): the
   open agent-skills CLI. Upstream documents `npx skills …`; this installs it
   globally instead, so it is a real `skills` command that starts instantly and

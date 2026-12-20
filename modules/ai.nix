@@ -203,6 +203,37 @@ let
   # OPENROUTER_KEY in the environment instead, the models show up but the
   # requests go out with no key (tested with llm 0.37.1, llm-openrouter 0.7.1).
   llmCli = pkgs.llm.withPlugins { llm-openrouter = true; };
+
+  # Opensky controls the desktop by voice or text, an open-source take on
+  # OpenAI's Skydive. It lives in ~/Applications, outside Nix, so it can be the
+  # newest release. `opensky-update` installs or updates it; see the script for
+  # why it uses the tar.gz.
+  openskyUpdate = pkgs.writeShellApplication {
+    name = "opensky-update";
+    runtimeInputs = with pkgs; [ curl coreutils gawk gnutar gzip ];
+    text = builtins.readFile ./ai-opensky-update.sh;
+  };
+  openskyDir = "${config.home.homeDirectory}/Applications/opensky";
+  # Only where there is a desktop to control. The home server turns the apps
+  # module off, so it gets none of this.
+  opensky = config.modules.apps.enable;
+
+  # GNOME does not let Opensky claim its own shortcut, so these two start it
+  # and stop it. Super+Alt+O and Super+Alt+Esc are the ones its docs suggest.
+  # The list merges with the OBS shortcuts in modules/obs.nix.
+  mediaKeys = "org/gnome/settings-daemon/plugins/media-keys";
+  openskyShortcuts = {
+    opensky-open = {
+      name = "Opensky: open, or bring the bar back";
+      command = "${openskyDir}/opensky";
+      binding = "<Super><Alt>o";
+    };
+    opensky-stop = {
+      name = "Opensky: stop and hide the bar";
+      command = "${openskyDir}/opensky --stop";
+      binding = "<Super><Alt>Escape";
+    };
+  };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -240,7 +271,40 @@ in
     # shell, or drop it in a .env file beside whatever project you are calling it
     # from, which the CLI reads on its own.
     home.packages = [ pkgs.xclip elevenlabsCli llmCli ]
+      ++ lib.optional opensky openskyUpdate
       ++ lib.optional (!config.modules.node.enable) pkgs.nodejs_22;
+
+    # Opensky: installed on the first `make home`, then updated with
+    # `opensky-update`. The launcher is hidden until the app is there, because
+    # GNOME skips an entry whose Exec does not exist.
+    home.activation.installOpensky = lib.mkIf opensky (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ -n "''${DRY_RUN_CMD:-}" ]; then
+        [ -x "${openskyDir}/opensky" ] || echo "(dry run) would install Opensky into ~/Applications"
+      elif ! ${openskyUpdate}/bin/opensky-update --if-missing; then
+        echo "⚠️ Opensky did not install (network?). Retry later: opensky-update" >&2
+      fi
+    '');
+
+    home.file.".local/bin/opensky" = lib.mkIf opensky {
+      source = config.lib.file.mkOutOfStoreSymlink "${openskyDir}/opensky";
+    };
+
+    # No Chromium flags: Opensky places its bar through XWayland on purpose.
+    xdg.desktopEntries.opensky = lib.mkIf opensky {
+      name = "Opensky";
+      genericName = "Desktop agent";
+      comment = "Control your desktop by voice or text";
+      exec = "${openskyDir}/opensky";
+      icon = "${openskyDir}/resources/assets/icon.png";
+      categories = [ "Utility" ];
+      terminal = false;
+    };
+
+    dconf.settings = lib.mkIf opensky ({
+      "${mediaKeys}".custom-keybindings =
+        lib.mapAttrsToList (n: _: "/${mediaKeys}/custom-keybindings/${n}/") openskyShortcuts;
+    }
+    // lib.mapAttrs' (n: v: lib.nameValuePair "${mediaKeys}/custom-keybindings/${n}" v) openskyShortcuts);
 
     # Ollama runs AI models on this machine, as a user service on
     # 127.0.0.1:11434. The app is 82 MB. The models are what take room: each
@@ -373,6 +437,11 @@ in
             npm install -g @opencode/cli@latest \
               && echo "🔧 opencode ready: $(opencode --version 2>/dev/null || echo installed)" \
               || echo "⚠️  opencode install failed; retry: npm install -g @opencode/cli@latest"
+          fi
+
+          # Opensky: the newest release into ~/Applications.
+          if command -v opensky-update >/dev/null 2>&1; then
+            opensky-update || echo "⚠️  Opensky update failed; retry: opensky-update"
           fi
 
           # skills (vercel-labs) — always to the latest, unlike the activation
