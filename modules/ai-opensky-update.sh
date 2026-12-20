@@ -10,6 +10,13 @@
 # again to update. Each version gets its own folder, and ~/Applications/opensky
 # points at the current one.
 #
+# It also points Opensky's GNOME helper at a newer Python stack from Nix,
+# because Ubuntu's own makes every click pause; see openskyPortalPython in
+# modules/ai.nix. Opensky starts the helper as `/usr/bin/python3 -I
+# gnome-portal.py`, so the vendor file is moved to gnome-portal.orig.py and a
+# short stand-in takes its place. `portal_python` is set by Nix above this
+# script.
+#
 # usage: opensky-update [--if-missing]
 set -euo pipefail
 
@@ -17,7 +24,25 @@ apps="$HOME/Applications"
 link="$apps/opensky"
 repo="https://github.com/saadkamal/opensky"
 
+# Make <app dir>'s GNOME helper run with portal_python. Safe to repeat, and
+# rewrites the stand-in when the Nix path changes.
+patch_portal() {
+  local helper="$1/resources/app.asar.unpacked/app" stub
+  [ -f "$helper/gnome-portal.py" ] || return 0
+  if [ ! -f "$helper/gnome-portal.orig.py" ]; then
+    mv "$helper/gnome-portal.py" "$helper/gnome-portal.orig.py"
+  fi
+  stub="# Written by opensky-update: run Opensky's GNOME helper with PipeWire 1.6 from Nix.
+import os
+os.execv(\"$portal_python\", [\"$portal_python\", \"-I\", os.path.join(os.path.dirname(os.path.abspath(__file__)), \"gnome-portal.orig.py\")])"
+  if [ "$(cat "$helper/gnome-portal.py" 2>/dev/null)" != "$stub" ]; then
+    printf '%s\n' "$stub" > "$helper/gnome-portal.py"
+    echo "Opensky's GNOME helper now uses PipeWire from Nix. Quit and reopen Opensky to pick it up."
+  fi
+}
+
 if [ "${1:-}" = --if-missing ] && [ -x "$link/opensky" ]; then
+  patch_portal "$(readlink -f "$link")"
   exit 0
 fi
 
@@ -35,6 +60,7 @@ esac
 dir="$apps/Opensky-$ver-linux-x64"
 old="$(readlink "$link" 2>/dev/null || true)"
 if [ -x "$dir/opensky" ] && [ "$old" = "$dir" ]; then
+  patch_portal "$dir"
   echo "Opensky $ver is already the newest"
   exit 0
 fi
@@ -61,6 +87,7 @@ if [ ! -x "$dir/opensky" ]; then
   echo "opensky-update: $dir/opensky is missing after unpacking" >&2
   exit 1
 fi
+patch_portal "$dir"
 ln -sfn "$dir" "$link"
 echo "Opensky $ver installed. Open it from the app grid, or press Super+Alt+O"
 

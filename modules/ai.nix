@@ -211,8 +211,31 @@ let
   openskyUpdate = pkgs.writeShellApplication {
     name = "opensky-update";
     runtimeInputs = with pkgs; [ curl coreutils gawk gnutar gzip ];
-    text = builtins.readFile ./ai-opensky-update.sh;
+    text = ''
+      portal_python=${openskyPortalPython}/bin/opensky-portal-python
+    '' + builtins.readFile ./ai-opensky-update.sh;
   };
+
+  # The Python that runs Opensky's GNOME helper (gnome-portal.py). Before each
+  # click the helper checks where the pointer landed, using the pointer
+  # position PipeWire sends with the screen video. Ubuntu 24.04's GStreamer
+  # plugin for PipeWire (1.0.5) drops that position, so every click paused
+  # with "GNOME could not confirm the pointer position". PipeWire 1.6 from Nix
+  # passes it on. The whole stack (Python, GStreamer, PipeWire, libxkbcommon)
+  # comes from Nix, so no Nix library loads into an Ubuntu process. It still
+  # talks to Ubuntu's PipeWire service and GNOME's portal as before.
+  openskyPortalPython =
+    let
+      py = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+      gst = pkgs.gst_all_1;
+    in
+    pkgs.writeShellScriptBin "opensky-portal-python" ''
+      export GI_TYPELIB_PATH=${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.glib.out pkgs.gobject-introspection gst.gstreamer.out gst.gst-plugins-base ]}
+      export GST_PLUGIN_SYSTEM_PATH_1_0=${lib.makeSearchPath "lib/gstreamer-1.0" [ gst.gstreamer.out gst.gst-plugins-base pkgs.pipewire ]}
+      export GST_REGISTRY_1_0="''${XDG_CACHE_HOME:-$HOME/.cache}/opensky-portal-gst-registry.bin"
+      export LD_LIBRARY_PATH=${pkgs.libxkbcommon}/lib
+      exec ${py}/bin/python3 "$@"
+    '';
   openskyDir = "${config.home.homeDirectory}/Applications/opensky";
 
   # Voice for Opensky through OpenWhispr; see the script.
