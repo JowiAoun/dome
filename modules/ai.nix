@@ -228,10 +228,24 @@ let
     let
       py = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
       gst = pkgs.gst_all_1;
+      # When only the pointer moves over a still screen, GNOME sends an update
+      # with the new position and no picture. pipewiresrc drops any update with
+      # no picture (still true upstream on 2026-12-20), so the helper never
+      # heard about the move and every click still paused. This keeps an empty
+      # update when it carries the pointer position. The helper already skips
+      # empty updates when it keeps the last screen image. Only this copy of
+      # PipeWire is patched, and only the helper loads its plugin.
+      pipewireCursor = pkgs.pipewire.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/gst/gstpipewiresrc.c --replace-fail \
+            'if (gst_buffer_get_size(buf) == 0)' \
+            'if (gst_buffer_get_size(buf) == 0 && gst_buffer_get_meta(buf, GST_VIDEO_REGION_OF_INTEREST_META_API_TYPE) == NULL)'
+        '';
+      });
     in
     pkgs.writeShellScriptBin "opensky-portal-python" ''
       export GI_TYPELIB_PATH=${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.glib.out pkgs.gobject-introspection gst.gstreamer.out gst.gst-plugins-base ]}
-      export GST_PLUGIN_SYSTEM_PATH_1_0=${lib.makeSearchPath "lib/gstreamer-1.0" [ gst.gstreamer.out gst.gst-plugins-base pkgs.pipewire ]}
+      export GST_PLUGIN_SYSTEM_PATH_1_0=${lib.makeSearchPath "lib/gstreamer-1.0" [ gst.gstreamer.out gst.gst-plugins-base pipewireCursor ]}
       export GST_REGISTRY_1_0="''${XDG_CACHE_HOME:-$HOME/.cache}/opensky-portal-gst-registry.bin"
       export LD_LIBRARY_PATH=${pkgs.libxkbcommon}/lib
       exec ${py}/bin/python3 "$@"
