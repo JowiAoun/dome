@@ -331,6 +331,18 @@ let
       probeCommands = [ "rnote" ];
     }
     {
+      # Markdown reader for GNOME, and the default for .md files (see
+      # mimeDefaults). It opens in its rendered view because preview-active is
+      # set below; the book button in the header bar switches to the source.
+      name = "apostrophe";
+      package = pkgs.apostrophe;
+      ids = [ "org.gnome.gitlab.somas.Apostrophe.desktop" ];
+      pin = false;
+      browser = false;
+      probeDesktop = [ "org.gnome.gitlab.somas.Apostrophe.desktop" "apostrophe.desktop" ];
+      probeCommands = [ "apostrophe" ];
+    }
+    {
       name = "inkscape";
       package = pkgs.inkscape;           # 1.4.4 from the nixpkgs-inkscape pin, see flake.nix
       ids = [ "org.inkscape.Inkscape.desktop" ];
@@ -706,6 +718,13 @@ let
         "image/bmp" "image/tiff" "image/x-icon"
         "image/heif" "image/avif"
       ];
+    }
+    {
+      what = "Markdown reader";
+      ids = [ "org.gnome.gitlab.somas.Apostrophe.desktop" ];
+      # Apostrophe declares only the old name, text/x-markdown. GIO treats it
+      # as an alias of text/markdown, which is what a .md file is detected as.
+      types = [ "text/x-markdown" ];
     }
   ];
 
@@ -1753,6 +1772,11 @@ in
             rm -f "$_dome_tmp"
           done
         '';
+    })
+
+    # Open Markdown files in Apostrophe's rendered view instead of its editor.
+    (lib.mkIf (cfg.enable && lib.any (a: a.name == "apostrophe") selected) {
+      dconf.settings."org/gnome/gitlab/somas/Apostrophe".preview-active = true;
     })
 
     # VS Code's entries, independent of modules.apps: it is installed by
