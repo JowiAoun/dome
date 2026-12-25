@@ -19,6 +19,7 @@
     ./gaming.nix
     ./tinyproxy.nix
     ./vinegar.nix
+    ./read-aloud.nix
   ];
 
   options = {
